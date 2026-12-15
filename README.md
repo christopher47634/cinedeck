@@ -2,7 +2,7 @@
 
 Type a topic, get a cinematic real-time WebGL presentation told in scenes and beats, with one share link that opens anywhere without logging in.
 
-- **Generation runs on Google Gemini (free tier).** `lib/generate.mjs` sends the topic to Gemini (default `gemini-2.5-flash`, then `gemini-2.5-flash-lite` as fallback) through Google's OpenAI-compatible endpoint and gets a JSON storyboard back. There is no template fallback: if Gemini does not answer, no deck is made.
+- **Generation runs on Google Gemini (free tier).** `lib/generate.mjs` sends the topic to Gemini (default `gemini-3.5-flash`, then `gemini-3.5-flash-lite` as fallback) through Google's OpenAI-compatible endpoint and gets a JSON storyboard back. There is no template fallback: if Gemini does not answer, no deck is made.
 - **The link is the deck.** The validated storyboard is base64url-packed into `/play?d=…`. No database and no accounts, and links don't expire.
 - **Player.** `public/play.html` is built from the unmodified `cinematic-webgl-ppt` engine template plus the CineDeck layer in `src/`.
 
