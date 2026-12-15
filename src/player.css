@@ -1,0 +1,40 @@
+/* CineDeck layer on top of the cinematic-webgl-ppt engine chrome */
+.cd-text .cd-beat { position: absolute; left: 0; bottom: 0; width: 1300px; will-change: opacity, transform, filter; }
+.cd-tl .cd-beat { top: 0; bottom: auto; }
+.cd-center { width: 1500px; }
+.cd-center .cd-beat { position: absolute; left: 0; top: 0; bottom: auto; width: 100%; }
+.cd-center .cd-beat > * { margin-left: auto; margin-right: auto; }
+.cd-h {
+  margin: 0; font-family: var(--font-serif); font-weight: 500; font-size: 84px; line-height: 1.1;
+  letter-spacing: -0.02em; max-width: 1300px; text-wrap: balance;
+}
+html[data-lang="zh"] .cd-h { font-size: 76px; line-height: 1.24; letter-spacing: 0; font-weight: 600; }
+.cd-num {
+  margin: 0 0 10px; font-family: var(--font-serif); font-size: 190px; line-height: 0.95; font-weight: 500;
+  letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
+}
+.cd-sub { margin: 26px 0 0; font-family: var(--font-sans); font-size: 30px; line-height: 1.45; max-width: 900px; opacity: 0.86; }
+.cd-pin { text-align: center; font-size: 22px; }
+.cd-pin b { font-family: var(--font-serif); font-size: 40px; font-weight: 500; }
+
+#cd-brand {
+  position: fixed; top: 14px; left: 16px; right: 16px; z-index: 40; display: flex; align-items: center; gap: 14px;
+  font: 500 13px/1 var(--font-sans); color: rgba(255,255,255,0.86); pointer-events: none;
+  opacity: 0.55; transition: opacity 0.3s;
+}
+#cd-brand:hover { opacity: 1; }
+#cd-brand > * { pointer-events: auto; }
+#cd-brand .cd-mark { color: inherit; text-decoration: none; font-family: var(--font-serif); font-size: 18px; letter-spacing: -0.01em; }
+#cd-brand .cd-title { opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; pointer-events: none; }
+#cd-brand button, #cd-brand .cd-make {
+  margin-left: auto; background: rgba(10,11,14,0.55); color: inherit; border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 999px; padding: 8px 14px; font: inherit; cursor: pointer; text-decoration: none;
+}
+#cd-brand .cd-make { margin-left: 0; background: #d63b29; border-color: #d63b29; color: #fff; }
+#cd-hint {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 40; pointer-events: none;
+  font: 500 13px/1 var(--font-sans); color: rgba(255,255,255,0.9); background: rgba(10,11,14,0.55);
+  padding: 10px 16px; border-radius: 999px; transition: opacity 0.6s;
+}
+#cd-hint.gone { opacity: 0; }
+@media (max-width: 640px) { #cd-brand .cd-title { display: none; } }

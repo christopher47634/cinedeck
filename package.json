@@ -1,0 +1,12 @@
+{
+  "name": "cinedeck",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Type a topic, get a cinematic WebGL presentation with a share link. Storyboards are written by Google Gemini.",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node scripts/dev-server.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

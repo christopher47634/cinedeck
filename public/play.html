@@ -1,0 +1,2564 @@
+<!doctype html>
+<html lang="zh" data-lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CineDeck</title>
+  <meta name="description" content="A cinematic WebGL presentation made with CineDeck.">
+  <meta name="generator" content="CineDeck on the cinematic-webgl-ppt engine">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/cinedeck/player.css?v=2973bf8b79">
+  <style>
+/* One full-window picture. All chrome stays silent until summoned. */
+:root {
+  --bg: #0d1015;
+  --ink: #14161c;
+  --paper: #f3ede2;
+  --espresso: #2a221a;
+  --vermilion: #d63b29;
+  --amber: #f2b84b;
+  --sel: #2b5cff;
+  --panel: rgba(14, 16, 22, 0.90);
+  --panel-border: rgba(255, 255, 255, 0.10);
+  --text: #f3f5f8;
+  --dim: #9aa3b2;
+  --font-serif: "Newsreader", "Iowan Old Style", "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "Geist Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #ffffff;
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+  touch-action: none;
+}
+
+/* 1920x1080 virtual stage scaled cleanly to viewport */
+#stage-wrap {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#overlay {
+  position: absolute;
+  width: 1920px;
+  height: 1080px;
+  left: 50%;
+  top: 50%;
+  transform-origin: center center;
+  pointer-events: none;
+}
+
+.scene-dom {
+  position: absolute;
+  inset: 0;
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.scene-dom.is-visible {
+  display: block;
+  opacity: 1;
+}
+
+.scene-dom .interactive {
+  pointer-events: auto;
+}
+
+/* Editorial Stage Typography — zero glass cards, text lives in the scene's light */
+.st-headline {
+  position: absolute;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 86px;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  max-width: 1220px;
+  will-change: transform, opacity;
+}
+
+html[data-lang="zh"] .st-headline {
+  font-size: 80px;
+  line-height: 1.24;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+.st-headline.xl {
+  font-size: 118px;
+  line-height: 1.04;
+}
+html[data-lang="zh"] .st-headline.xl {
+  font-size: 106px;
+  line-height: 1.15;
+}
+
+.st-sub {
+  position: absolute;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 30px;
+  line-height: 1.45;
+  font-weight: 400;
+  max-width: 820px;
+  will-change: transform, opacity;
+}
+
+.st-source {
+  position: absolute;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  line-height: 1.4;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-bignum {
+  position: absolute;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 210px;
+  line-height: 0.92;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-unit {
+  position: absolute;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 56px;
+  line-height: 1.1;
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font-family: var(--font-mono);
+  font-size: 21px;
+  line-height: 1.25;
+  white-space: nowrap;
+  padding-bottom: 10px;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: currentColor;
+}
+
+.ink-light {
+  color: #f6f4ef;
+  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.55);
+}
+
+.ink-dark {
+  color: #241d16;
+  text-shadow: 0 1px 18px rgba(243, 237, 226, 0.65);
+}
+
+/* Deliberately Boring Corporate Slide (Scene 1 & Scene 13 Bookend) */
+.corp-slide {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  color: #222222;
+  font-family: Arial, Helvetica, sans-serif;
+  transform-origin: 50% 50%;
+}
+
+.corp-topbar {
+  position: absolute;
+  left: 96px;
+  right: 96px;
+  top: 76px;
+  height: 4px;
+  background: #cfd5de;
+}
+
+.corp-header-tag {
+  position: absolute;
+  left: 96px;
+  top: 44px;
+  font-size: 18px;
+  color: #7c8492;
+}
+
+.corp-title {
+  position: absolute;
+  left: 96px;
+  top: 150px;
+  font-size: 64px;
+  font-weight: normal;
+  color: #1e2229;
+  margin: 0;
+}
+
+.corp-subtitle {
+  position: absolute;
+  left: 96px;
+  top: 238px;
+  font-size: 28px;
+  color: #6f7785;
+  margin: 0;
+}
+
+.corp-bullets {
+  position: absolute;
+  left: 112px;
+  top: 340px;
+  margin: 0;
+  padding: 0;
+  list-style: disc;
+  font-size: 34px;
+  line-height: 1.85;
+  color: #333842;
+}
+
+.corp-chart-box {
+  position: absolute;
+  right: 120px;
+  top: 340px;
+  width: 560px;
+  height: 360px;
+  border: 1px solid #d5dbe3;
+  background: #f8f9fb;
+  padding: 28px;
+}
+
+.corp-footer {
+  position: absolute;
+  left: 96px;
+  right: 96px;
+  bottom: 48px;
+  border-top: 1px solid #e3e7ed;
+  padding-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 18px;
+  color: #8c93a0;
+}
+
+/* Signature Recurring Actor: The Blue Editor Selection Box */
+.select-box {
+  position: absolute;
+  border: 2.5px solid var(--sel);
+  background: rgba(43, 92, 255, 0.075);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 30;
+}
+
+.select-box .handle {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: #ffffff;
+  border: 2px solid var(--sel);
+}
+.select-box .handle.tl { left: -6px; top: -6px; }
+.select-box .handle.tm { left: calc(50% - 5.5px); top: -6px; }
+.select-box .handle.tr { right: -6px; top: -6px; }
+.select-box .handle.ml { left: -6px; top: calc(50% - 5.5px); }
+.select-box .handle.mr { right: -6px; top: calc(50% - 5.5px); }
+.select-box .handle.bl { left: -6px; bottom: -6px; }
+.select-box .handle.bm { left: calc(50% - 5.5px); bottom: -6px; }
+.select-box .handle.br { right: -6px; bottom: -6px; }
+
+/* Poster Smash in Scene 1 Beat 2 */
+.poster-smash {
+  position: absolute;
+  inset: 0;
+  background: #f5f0e6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 150px;
+  opacity: 0;
+}
+
+.poster-disc {
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  background: var(--vermilion);
+  flex: none;
+}
+
+/* Interactive Split Handle for Scene 11 (#futures) */
+.split-line {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.55);
+  z-index: 15;
+  cursor: ew-resize;
+  pointer-events: auto;
+  display: none;
+}
+
+.split-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(16, 18, 24, 0.88);
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  letter-spacing: -2px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Corner Fibonacci HUD Counter */
+#hud-page {
+  position: fixed;
+  right: 28px;
+  bottom: 22px;
+  z-index: 20;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transition: color 0.35s ease, opacity 0.35s ease;
+  opacity: 0.72;
+}
+
+/* Subtle Director Control Bar (auto-hides on idle so the picture owns the window) */
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+}
+
+#ui > * {
+  pointer-events: auto;
+}
+
+body.idle {
+  cursor: none;
+}
+
+body.idle #director-bar {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+
+#director-bar {
+  position: fixed;
+  left: 24px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(16, 18, 24, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: #e6eaf2;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+#director-bar button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 4px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#director-bar button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+#director-bar button.is-on {
+  background: rgba(43, 92, 255, 0.32);
+  color: #9eb6ff;
+}
+
+#director-bar .sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  margin: 0 2px;
+}
+
+#director-bar .scene-tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--dim);
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Beat progress hairline along bottom edge */
+#beat-progress {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 0%;
+  background: var(--sel);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 35;
+}
+
+/* Speaker Notes Drawer */
+.notes-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 32px calc(20px + env(safe-area-inset-bottom, 0px));
+  background: var(--panel);
+  border-top: 1px solid var(--panel-border);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 36px;
+  align-items: start;
+  z-index: 45;
+}
+
+.notes-bar[hidden] {
+  display: none !important;
+}
+
+.notes-bar p {
+  margin: 0;
+  max-width: 74ch;
+  font-size: 18px;
+  line-height: 1.55;
+  white-space: pre-line;
+  color: #f3f5f8;
+}
+
+.notes-bar .meta {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--dim);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-line;
+}
+
+/* Overview Grid (O) */
+.overview-grid {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 13, 17, 0.96);
+  overflow-y: auto;
+  padding: 44px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+  gap: 24px;
+  align-content: start;
+  z-index: 55;
+}
+
+.overview-grid[hidden] {
+  display: none !important;
+}
+
+.overview-card {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  gap: 8px;
+}
+
+.overview-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #1a1e26 center / cover no-repeat;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: outline-color 0.15s ease, transform 0.15s ease;
+}
+
+.overview-card:hover .overview-thumb,
+.overview-card[aria-current="true"] .overview-thumb {
+  outline-color: var(--sel);
+  transform: translateY(-2px);
+}
+
+.overview-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #d8dde8;
+}
+
+.overview-label code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--dim);
+}
+
+/* Keyboard Shortcuts Modal (?) */
+.help-sheet {
+  position: fixed;
+  right: 24px;
+  bottom: 64px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  padding: 18px 24px;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px 22px;
+  font-size: 14px;
+  z-index: 50;
+}
+
+.help-sheet[hidden] {
+  display: none !important;
+}
+
+.help-sheet b {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.help-sheet span {
+  color: var(--dim);
+}
+
+/* Toast & Warm-up Loader */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: 28px;
+  transform: translateX(-50%);
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  padding: 8px 16px;
+  font-size: 14px;
+  color: var(--text);
+  z-index: 60;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.load-screen {
+  position: fixed;
+  inset: 0;
+  background: #ffffff;
+  color: #383c44;
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  font: 16px Arial, Helvetica, sans-serif;
+  z-index: 80;
+}
+
+.load-screen[hidden] {
+  display: none !important;
+}
+
+.load-screen p {
+  margin: 0;
+  text-align: center;
+}
+
+.load-bar {
+  width: min(320px, 72vw);
+  height: 12px;
+  border: 1px solid #a0a6b2;
+  background: #eef0f4;
+}
+
+.load-bar i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: #3f6fb5;
+  transition: width 0.08s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #director-bar, .overview-thumb {
+    transition: none;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <canvas id="stage" tabindex="0" aria-label="Presentation"></canvas>
+  <div id="stage-wrap"><div id="overlay"></div></div>
+  <div id="split-line" class="split-line"><div class="split-knob">‹›</div></div>
+  <div id="hud-page">1</div>
+  <div id="beat-progress"></div>
+  <div id="ui"></div>
+  <div id="load-screen" class="load-screen">
+    <p>正在预热 WebGL 着色器…</p>
+    <div class="load-bar"><i id="load-fill"></i></div>
+  </div>
+  <!-- Three.js r160 (npm three@0.160.0, MIT) from jsDelivr, pinned + SRI-checked; needs internet.
+       scripts/bundle-offline.py swaps this tag for a local `npm install three@0.160.0` copy -> fully offline file. -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" crossorigin="anonymous"></script>
+  <script>
+if (!window.THREE) {
+  document.querySelector("#load-screen p").textContent =
+    "Three.js r160 未能加载（需联网，或按 SKILL.md 第 5 步打包离线版） · Three.js r160 failed to load (needs internet, or bundle offline per SKILL.md Step 5)";
+  throw new Error("Three.js r160 failed to load from https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js");
+}
+  </script>
+  <script>
+// ============================================================================
+// §1 PROCEDURAL WEB AUDIO ENGINE (Zero external audio files)
+// Reconstructed from the modal-resonator + trapezoidal SVF architecture of
+// "The Last Boring Slide": rotating phasors, filtered noise bursts, descending
+// pentatonic domino impacts, transition soundscapes, and harmonic drone beds.
+// ============================================================================
+(function () {
+  const TAU = Math.PI * 2;
+  const ROOT_HZ = 36.708 * 2; // D2 harmonic root (~73.416 Hz)
+
+  function mulberry32(seed) {
+    let t = (seed * 2654435761) >>> 0 || 1;
+    return function () {
+      t ^= t << 13; t >>>= 0;
+      t ^= t >>> 17;
+      t ^= t << 5;  t >>>= 0;
+      return t / 4294967296;
+    };
+  }
+
+  // Trapezoidal State-Variable Filter (stable under rapid cutoff sweeps)
+  class SVF {
+    constructor(fc, q = 0.7, sr = 48000) {
+      this.s1 = 0;
+      this.s2 = 0;
+      this.lp = 0;
+      this.bp = 0;
+      this.hp = 0;
+      this.sr = sr;
+      if (fc) this.set(fc, q);
+    }
+    set(fc, q = 0.7) {
+      const f = Math.min(Math.max(fc, 16), this.sr * 0.44);
+      const g = Math.tan((Math.PI * f) / this.sr);
+      this.k = 1 / Math.max(q, 0.15);
+      this.a1 = 1 / (1 + g * (g + this.k));
+      this.a2 = g * this.a1;
+      this.a3 = g * this.a2;
+    }
+    step(x) {
+      const v3 = x - this.s2;
+      const v1 = this.a1 * this.s1 + this.a2 * v3;
+      const v2 = this.s2 + this.a2 * this.s1 + this.a3 * v3;
+      this.s1 = 2 * v1 - this.s1;
+      this.s2 = 2 * v2 - this.s2;
+      this.lp = v2;
+      this.bp = v1 * this.k;
+      this.hp = x - this.k * v1 - v2;
+      return v2;
+    }
+  }
+
+  // Modal Resonator (trig-free inner loop via rotating complex phasor)
+  function addMode(buf, freq, amp, t60, { at = 0, atk = 0.0005, sr = 48000 } = {}) {
+    if (freq < 12 || freq > sr * 0.44) return;
+    const start = Math.floor(at * sr);
+    const end = Math.min(buf.length, start + Math.ceil(t60 * sr * 1.45));
+    const decay = Math.exp(-6.91 / Math.max(1, t60 * sr));
+    const w = (TAU * freq) / sr;
+    const c = Math.cos(w) * decay;
+    const s = Math.sin(w) * decay;
+    let p = 0;
+    let x = amp;
+    const atkSamples = Math.max(1, Math.floor(atk * sr));
+    for (let i = start, m = 0; i < end; i++, m++) {
+      const env = m < atkSamples ? 0.5 - 0.5 * Math.cos((Math.PI * m) / atkSamples) : 1;
+      buf[i] += p * env;
+      const np = p * c + x * s;
+      x = x * c - p * s;
+      p = np;
+    }
+  }
+
+  function addSweep(buf, at, dur, freqFn, ampFn, sr = 48000) {
+    const start = Math.floor(at * sr);
+    const len = Math.floor(dur * sr);
+    let ph = 0;
+    for (let i = 0; i < len && start + i < buf.length; i++) {
+      const u = i / len;
+      buf[start + i] += Math.sin(ph) * ampFn(u);
+      ph += (TAU * freqFn(u)) / sr;
+    }
+  }
+
+  function addNoise(buf, rng, at, dur, mode, fcFn, q, ampFn, sr = 48000) {
+    const svf = new SVF(400, q, sr);
+    const start = Math.floor(at * sr);
+    const len = Math.floor(dur * sr);
+    for (let i = 0; i < len && start + i < buf.length; i++) {
+      const u = i / len;
+      if ((i & 15) === 0) svf.set(fcFn(u), q);
+      svf.step(rng() * 2 - 1);
+      buf[start + i] += svf[mode] * ampFn(u);
+    }
+  }
+
+  function finishBuffer(ctx, channels, peak = 0.85, sr = 48000) {
+    let maxAbs = 0;
+    const fadeLen = Math.min(Math.floor(0.006 * sr), channels[0].length >> 2);
+    for (const ch of channels) {
+      let xPrev = 0, yPrev = 0;
+      const R = 1 - (TAU * 18) / sr;
+      for (let i = 0; i < ch.length; i++) {
+        const y = ch[i] - xPrev + R * yPrev;
+        xPrev = ch[i];
+        yPrev = y;
+        ch[i] = y;
+      }
+      for (let i = 0; i < fadeLen; i++) {
+        ch[ch.length - 1 - i] *= i / fadeLen;
+      }
+      for (let i = 0; i < ch.length; i++) {
+        const a = Math.abs(ch[i]);
+        if (a > maxAbs) maxAbs = a;
+      }
+    }
+    const gain = maxAbs > 1e-6 ? peak / maxAbs : 0;
+    const ab = ctx.createBuffer(channels.length, channels[0].length, sr);
+    for (let c = 0; c < channels.length; c++) {
+      const out = ab.getChannelData(c);
+      const src = channels[c];
+      for (let i = 0; i < src.length; i++) out[i] = Math.tanh(src[i] * gain);
+    }
+    return ab;
+  }
+
+  function createProceduralAudio() {
+    let ctx = null;
+    let master = null;
+    let sfxBus = null;
+    let bedBus = null;
+    let reverbSend = null;
+    let muted = false;
+    let unlocked = false;
+    let bank = {};
+    let currentBed = null;
+    const lastHit = {};
+
+    function ensureContext() {
+      if (ctx) return ctx;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      const sr = ctx.sampleRate;
+
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.ratio.value = 4.5;
+      comp.attack.value = 0.005;
+      comp.release.value = 0.22;
+
+      master = ctx.createGain();
+      master.gain.value = 0.55;
+      comp.connect(master);
+      master.connect(ctx.destination);
+
+      sfxBus = ctx.createGain();
+      sfxBus.gain.value = 0.9;
+      sfxBus.connect(comp);
+
+      bedBus = ctx.createGain();
+      bedBus.gain.value = 0.35;
+      bedBus.connect(comp);
+
+      // Synthesise a clean hall impulse response at native context sampleRate
+      const irLen = Math.floor(sr * 1.85);
+      const ir = ctx.createBuffer(2, irLen, sr);
+      const rng = mulberry32(901);
+      for (let c = 0; c < 2; c++) {
+        const d = ir.getChannelData(c);
+        const lp = new SVF(2600, 0.6, sr);
+        for (let i = 0; i < irLen; i++) {
+          const u = i / irLen;
+          if ((i & 63) === 0) lp.set(3200 * Math.exp(-u * 2.4) + 220, 0.6);
+          const env = Math.exp(-5.4 * u) * (i < 180 ? i / 180 : 1);
+          d[i] = lp.step(rng() * 2 - 1) * env * 0.38;
+        }
+      }
+      const conv = ctx.createConvolver();
+      conv.buffer = ir;
+      reverbSend = ctx.createGain();
+      reverbSend.gain.value = 0.28;
+      reverbSend.connect(conv);
+      conv.connect(comp);
+
+      bakeBank(sr);
+      return ctx;
+    }
+
+    function bakeBank(sr) {
+      const rng = mulberry32(42);
+      const alloc = (sec) => new Float32Array(Math.ceil(sec * sr));
+
+      // 1. UI Tick / Typing click
+      {
+        const b = alloc(0.055);
+        addMode(b, 2320, 0.55, 0.018, { sr });
+        addMode(b, 3890, 0.30, 0.012, { sr });
+        addMode(b, 980, 0.40, 0.025, { sr });
+        addNoise(b, rng, 0, 0.004, "bp", () => 3100, 1.2, (u) => 0.45 * (1 - u), sr);
+        bank.tick = finishBuffer(ctx, [b], 0.7, sr);
+      }
+
+      // 2. Mechanical Keystroke
+      {
+        const b = alloc(0.095);
+        addMode(b, 195, 0.55, 0.032, { sr });
+        addMode(b, 512, 0.35, 0.022, { sr });
+        addNoise(b, rng, 0, 0.012, "bp", () => 2200, 1.0, (u) => 0.6 * Math.exp(-u * 5), sr);
+        addMode(b, 1450, 0.22, 0.014, { at: 0.058, sr });
+        bank.key = finishBuffer(ctx, [b], 0.72, sr);
+      }
+
+      // 3. Editor Selection Box Chime (two-note stereo interval)
+      {
+        const L = alloc(0.45), R = alloc(0.45);
+        const f1 = ROOT_HZ * 6, f2 = ROOT_HZ * 9;
+        addMode(L, f1, 0.5, 0.26, { atk: 0.002, sr });
+        addMode(R, f1 * 1.002, 0.5, 0.26, { atk: 0.002, sr });
+        addMode(L, f2, 0.45, 0.32, { at: 0.068, atk: 0.002, sr });
+        addMode(R, f2 * 0.998, 0.45, 0.32, { at: 0.068, atk: 0.002, sr });
+        bank.select = finishBuffer(ctx, [L, R], 0.68, sr);
+      }
+
+      // 4. Delete / Smash impact
+      {
+        const b = alloc(0.28);
+        addSweep(b, 0, 0.14, (u) => 175 * Math.exp(-u * 1.4) + 42, (u) => 0.85 * Math.exp(-u * 4.5), sr);
+        addNoise(b, rng, 0, 0.09, "lp", (u) => 900 * (1 - u * 0.7), 0.8, (u) => 0.5 * (1 - u), sr);
+        bank.delete = finishBuffer(ctx, [b], 0.88, sr);
+      }
+
+      // 5. Domino Clack (ivory/stone modal body + transient click)
+      {
+        const b = alloc(0.14);
+        addMode(b, 1480, 0.52, 0.032, { atk: 0.0004, sr });
+        addMode(b, 2270, 0.28, 0.022, { sr });
+        addMode(b, 3620, 0.12, 0.012, { sr });
+        addMode(b, 395, 0.55, 0.048, { atk: 0.001, sr });
+        addMode(b, 236, 0.32, 0.055, { atk: 0.002, sr });
+        addNoise(b, rng, 0, 0.006, "bp", () => 2600, 0.8, (u) => 0.5 * (1 - u), sr);
+        bank.domino = finishBuffer(ctx, [b], 0.85, sr);
+      }
+
+      // 6. Heavy Thud (Dominoes #14-#24)
+      {
+        const b = alloc(0.42);
+        addSweep(b, 0, 0.28, (u) => 96 * Math.exp(-u * 0.85) + 34, (u) => 0.9 * Math.exp(-u * 4.2), sr);
+        addMode(b, 128, 0.45, 0.18, { atk: 0.002, sr });
+        addNoise(b, rng, 0, 0.12, "lp", () => 340, 0.9, (u) => 0.45 * Math.exp(-u * 5), sr);
+        bank.thud = finishBuffer(ctx, [b], 0.9, sr);
+      }
+
+      // 7. Colossal Seismic Boom (Dominoes #25-#30 & Slam transition)
+      {
+        const L = alloc(1.65), R = alloc(1.65);
+        addSweep(L, 0, 1.4, (u) => 68 * Math.exp(-u * 1.1) + 26, (u) => 0.95 * Math.exp(-u * 2.6), sr);
+        addSweep(R, 0.004, 1.4, (u) => 67 * Math.exp(-u * 1.1) + 26, (u) => 0.95 * Math.exp(-u * 2.6), sr);
+        addNoise(L, rng, 0, 1.2, "lp", (u) => 280 * Math.exp(-u * 1.8) + 60, 0.8, (u) => 0.65 * Math.exp(-u * 2.4), sr);
+        addNoise(R, rng, 0, 1.2, "lp", (u) => 290 * Math.exp(-u * 1.8) + 60, 0.8, (u) => 0.65 * Math.exp(-u * 2.4), sr);
+        bank.boom = finishBuffer(ctx, [L, R], 0.92, sr);
+      }
+
+      // 8. Structural Monolith Creak (Domino #30 settling)
+      {
+        const b = alloc(0.95);
+        for (let k = 0; k < 14; k++) {
+          const at = k * 0.055 + rng() * 0.02;
+          addMode(b, 140 + k * 9 + rng() * 18, 0.25, 0.09, { at, atk: 0.004, sr });
+        }
+        addNoise(b, rng, 0, 0.85, "bp", (u) => 420 - u * 190, 2.5, (u) => Math.sin(Math.PI * u) * 0.35, sr);
+        bank.creak = finishBuffer(ctx, [b], 0.72, sr);
+      }
+
+      // 9. Portal / Page Whoosh
+      {
+        const L = alloc(0.75), R = alloc(0.75);
+        addNoise(L, rng, 0, 0.72, "bp", (u) => 220 + 1350 * Math.sin(Math.PI * u), 1.4, (u) => Math.sin(Math.PI * u) * 0.75, sr);
+        addNoise(R, rng, 0.014, 0.72, "bp", (u) => 240 + 1320 * Math.sin(Math.PI * u), 1.4, (u) => Math.sin(Math.PI * u) * 0.75, sr);
+        bank.whoosh = finishBuffer(ctx, [L, R], 0.62, sr);
+      }
+
+      // 10. Split-Flap Departure Board Cascade ("flaps" transition into #dominoes)
+      {
+        const L = alloc(0.85), R = alloc(0.85);
+        for (let k = 0; k < 22; k++) {
+          const at = (k / 22) * 0.68 + rng() * 0.018;
+          const ch = k % 2 === 0 ? L : R;
+          addMode(ch, 920 + rng() * 680, 0.32, 0.016, { at, sr });
+          addNoise(ch, rng, at, 0.008, "bp", () => 1900 + rng() * 900, 1.1, (u) => 0.4 * (1 - u), sr);
+        }
+        bank.flaps = finishBuffer(ctx, [L, R], 0.66, sr);
+      }
+
+      // 11. Paper Tear ("tear" transition into #futures)
+      {
+        const L = alloc(0.8), R = alloc(0.8);
+        addNoise(L, rng, 0, 0.72, "bp", (u) => 1400 + 1800 * u, 1.8, (u) => Math.sin(Math.PI * Math.pow(u, 0.7)) * 0.7, sr);
+        addNoise(R, rng, 0.008, 0.72, "bp", (u) => 1500 + 1700 * u, 1.8, (u) => Math.sin(Math.PI * Math.pow(u, 0.7)) * 0.7, sr);
+        bank.tear = finishBuffer(ctx, [L, R], 0.64, sr);
+      }
+
+      // 12. Harmonic Bell / Bookend Tilt Chime
+      {
+        const L = alloc(1.8), R = alloc(1.8);
+        const ratios = [1, 1.5, 2, 2.76, 4.07];
+        ratios.forEach((r, idx) => {
+          const t60 = 1.45 / (1 + idx * 0.55);
+          addMode(L, ROOT_HZ * 4 * r, 0.36 / (idx + 1), t60, { atk: 0.003, sr });
+          addMode(R, ROOT_HZ * 4 * r * 1.0015, 0.36 / (idx + 1), t60, { atk: 0.003, sr });
+        });
+        bank.bell = finishBuffer(ctx, [L, R], 0.65, sr);
+      }
+    }
+
+    function unlock() {
+      const c = ensureContext();
+      if (!c) return;
+      if (c.state === "suspended") c.resume().catch(() => {});
+      unlocked = true;
+    }
+
+    function play(name, { gain = 0.5, pitch = 1, pan = 0, wet = 0.2 } = {}) {
+      if (muted || !unlocked || !ctx) return;
+      const buf = bank[name];
+      if (!buf) return;
+      const now = ctx.currentTime;
+      if (lastHit[name] && now - lastHit[name] < 0.016) return;
+      lastHit[name] = now;
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = Math.max(0.2, Math.min(4.0, pitch * (0.985 + Math.random() * 0.03)));
+
+      const g = ctx.createGain();
+      g.gain.value = gain;
+
+      if (ctx.createStereoPanner) {
+        const p = ctx.createStereoPanner();
+        p.pan.value = Math.max(-1, Math.min(1, pan));
+        src.connect(g);
+        g.connect(p);
+        p.connect(sfxBus);
+        if (wet > 0 && reverbSend) {
+          const wg = ctx.createGain();
+          wg.gain.value = wet;
+          p.connect(wg);
+          wg.connect(reverbSend);
+        }
+      } else {
+        src.connect(g);
+        g.connect(sfxBus);
+      }
+      src.start(now);
+    }
+
+    function setSceneBed(sceneId) {
+      if (!unlocked || !ctx) return;
+      if (currentBed && currentBed.id === sceneId) return;
+      const now = ctx.currentTime;
+      if (currentBed) {
+        const old = currentBed;
+        old.gain.gain.cancelScheduledValues(now);
+        old.gain.gain.setTargetAtTime(0.0001, now, 0.35);
+        setTimeout(() => {
+          old.oscs.forEach((o) => { try { o.stop(); o.disconnect(); } catch (e) {} });
+          try { old.gain.disconnect(); } catch (e) {}
+        }, 1600);
+        currentBed = null;
+      }
+      if (muted) return;
+
+      // Subtle tuned ambient harmonic bed per scene
+      const presets = {
+        office:    { freqs: [100], type: "sine", level: 0.025, lp: 220 }, // fluorescent office hum
+        tower:     { freqs: [ROOT_HZ, ROOT_HZ * 1.5, ROOT_HZ * 2], type: "triangle", level: 0.05, lp: 480 },
+        boat:      { freqs: [ROOT_HZ * 0.75, ROOT_HZ * 1.125], type: "sine", level: 0.055, lp: 360 },
+        loop:      { freqs: [ROOT_HZ, ROOT_HZ * 2, ROOT_HZ * 3], type: "sine", level: 0.045, lp: 520 },
+        swarm:     { freqs: [ROOT_HZ * 1.5, ROOT_HZ * 2.25, ROOT_HZ * 3], type: "triangle", level: 0.05, lp: 640 },
+        dominoes:  { freqs: [ROOT_HZ, ROOT_HZ * 1.5], type: "sine", level: 0.04, lp: 380 },
+        calendar:  { freqs: [ROOT_HZ * 2, ROOT_HZ * 2.5], type: "sine", level: 0.035, lp: 520 },
+        lamp:      { freqs: [ROOT_HZ, ROOT_HZ * 1.25, ROOT_HZ * 2], type: "sine", level: 0.055, lp: 460 },
+        selectall: { freqs: [ROOT_HZ * 0.5, ROOT_HZ, ROOT_HZ * 1.5, ROOT_HZ * 2.5], type: "sawtooth", level: 0.045, lp: 420 },
+        aim:       { freqs: [ROOT_HZ * 2, ROOT_HZ * 2.12], type: "sine", level: 0.035, lp: 440 }, // slight 6% tension detune
+        futures:   { freqs: [ROOT_HZ, ROOT_HZ * 1.5, ROOT_HZ * 2.25], type: "triangle", level: 0.045, lp: 520 },
+        pile:      { freqs: [ROOT_HZ, ROOT_HZ * 2], type: "sine", level: 0.04, lp: 420 },
+        questions: { freqs: [100], type: "sine", level: 0.018, lp: 200 }
+      };
+      const cfg = presets[sceneId] || presets.tower;
+      const g = ctx.createGain();
+      g.gain.value = 0.0001;
+      const flt = ctx.createBiquadFilter();
+      flt.type = "lowpass";
+      flt.frequency.value = cfg.lp;
+      g.connect(flt);
+      flt.connect(bedBus);
+      if (reverbSend) flt.connect(reverbSend);
+
+      const oscs = cfg.freqs.map((f, idx) => {
+        const o = ctx.createOscillator();
+        o.type = cfg.type;
+        o.frequency.value = f * (idx % 2 ? 1.002 : 0.998);
+        o.connect(g);
+        o.start(now);
+        return o;
+      });
+      g.gain.setTargetAtTime(cfg.level, now + 0.05, 0.65);
+      currentBed = { id: sceneId, gain: g, oscs };
+    }
+
+    function playTransition(trName, reverse = false) {
+      const map = {
+        "fade": null,
+        "portal-in": { sfx: "whoosh", pitch: reverse ? 0.82 : 1.08, gain: 0.48 },
+        "portal-out": { sfx: "whoosh", pitch: reverse ? 1.12 : 0.78, gain: 0.48 },
+        "fold": { sfx: "whoosh", pitch: 1.28, gain: 0.40 },
+        "wash": { sfx: "whoosh", pitch: 0.92, gain: 0.36 },
+        "flaps": { sfx: "flaps", pitch: 1.0, gain: 0.58 },
+        "slam": { sfx: "boom", pitch: 1.15, gain: 0.65 },
+        "daybreak": { sfx: "bell", pitch: 0.75, gain: 0.45 },
+        "line": { sfx: "tick", pitch: 0.85, gain: 0.45 },
+        "tear": { sfx: "tear", pitch: 1.0, gain: 0.56 }
+      };
+      const m = map[trName];
+      if (m) play(m.sfx, { pitch: m.pitch, gain: m.gain, wet: 0.3 });
+    }
+
+    return {
+      unlock,
+      play,
+      playTransition,
+      setSceneBed,
+      get muted() { return muted; },
+      setMuted(v) {
+        muted = !!v;
+        if (master && ctx) {
+          master.gain.setTargetAtTime(muted ? 0 : 0.55, ctx.currentTime, 0.08);
+        }
+        if (muted && currentBed) {
+          setSceneBed("__none__");
+        }
+      }
+    };
+  }
+
+  window.CreateProceduralAudio = createProceduralAudio;
+})();
+
+// ============================================================================
+// §2 CINEMATIC WEBGL DECK ENGINE + 12 SHADER & GEOMETRY TRANSITIONS
+// Pure-function beat state `s`, offscreen RenderTargets A & B, 12 transitions
+// (fade, portal-in, portal-out, fold, wash, flaps, slam, daybreak, line, tear,
+// iris, sweep),
+// linear->ACES Filmic->vignette->grain->dither post pass, URL hash deep-linking
+// (#dominoes, #dominoes-2), real WebGL Overview thumbnails, and headless API.
+// ============================================================================
+(function () {
+  const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const logLerp = (a, b, t) => Math.exp(lerp(Math.log(Math.max(1e-6, a)), Math.log(Math.max(1e-6, b)), t));
+
+  const Ease = {
+    linear: (t) => clamp(t),
+    smooth: (t) => { t = clamp(t); return t * t * (3 - 2 * t); },
+    smoother: (t) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); },
+    out3: (t) => { t = clamp(t); return 1 - Math.pow(1 - t, 3); },
+    out4: (t) => { t = clamp(t); return 1 - Math.pow(1 - t, 4); },
+    out5: (t) => { t = clamp(t); return 1 - Math.pow(1 - t, 5); },
+    in3: (t) => { t = clamp(t); return t * t * t; },
+    io3: (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+    outBack: (t) => {
+      t = clamp(t);
+      const c1 = 1.70158, c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+  };
+
+  const GLSL_NOISE = `
+    float hash12(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x),
+        mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
+    float fbm(vec2 p) {
+      float s = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) {
+        s += a * vnoise(p);
+        p = p * 2.03 + vec2(17.1, 31.7);
+        a *= 0.5;
+      }
+      return s;
+    }
+    float luma(vec3 c) {
+      return dot(c, vec3(0.2126, 0.7152, 0.0722));
+    }
+  `;
+
+  const FULLSCREEN_VERT = `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = vec4(position.xy, 0.0, 1.0);
+    }
+  `;
+
+  function makePass(THREE, renderer, fragBody, uniforms = {}) {
+    const geom = new THREE.PlaneGeometry(2, 2);
+    const u = {
+      uAspect: { value: 16 / 9 },
+      uTime: { value: 0 },
+      ...uniforms
+    };
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: FULLSCREEN_VERT,
+      fragmentShader: `
+        precision highp float;
+        varying vec2 vUv;
+        uniform float uAspect;
+        uniform float uTime;
+        ${GLSL_NOISE}
+        ${fragBody}
+      `,
+      uniforms: u,
+      depthTest: false,
+      depthWrite: false
+    });
+    const scene = new THREE.Scene();
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    scene.add(new THREE.Mesh(geom, mat));
+    return {
+      u,
+      render(target, aspect, time) {
+        u.uAspect.value = aspect;
+        u.uTime.value = time;
+        renderer.setRenderTarget(target || null);
+        renderer.clear();
+        renderer.render(scene, cam);
+      },
+      dispose() {
+        geom.dispose();
+        mat.dispose();
+      }
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // 12 Transitions matching "The Last Boring Slide"
+  // --------------------------------------------------------------------------
+  function buildTransitions(THREE, renderer) {
+    return {
+      "fade": {
+        dur: 0.75,
+        pass: makePass(THREE, renderer, `
+          uniform sampler2D tA, tB;
+          uniform float p;
+          void main() {
+            float k = smoothstep(0.0, 1.0, p);
+            gl_FragColor = mix(texture2D(tA, vUv), texture2D(tB, vUv), k);
+          }
+        `, { tA: { value: null }, tB: { value: null }, p: { value: 0 } })
+      },
+
+      "portal-in": {
+        dur: 1.25,
+        pass: makePass(THREE, renderer, `
+          uniform sampler2D tA, tB;
+          uniform float p;
+          void main() {
+            float k = p < 0.5 ? 4.0 * p * p * p : 1.0 - pow(-2.0 * p + 2.0, 3.0) * 0.5;
+            vec2 d = (vUv - 0.5) * vec2(uAspect, 1.0);
+            float dist = length(d);
+            float maxR = length(vec2(0.5 * uAspect, 0.5)) * 1.12;
+            float r = k * maxR;
+            float rim = exp(-pow((dist - r) / 0.045, 2.0)) * sin(3.14159 * p);
+            vec2 uvA = (vUv - 0.5) * (1.0 - 0.24 * k) + 0.5;
+            vec2 uvB = (vUv - 0.5) * mix(1.32, 1.0, k) + 0.5 + normalize(d + 1e-5) * rim * 0.025;
+            vec4 cA = texture2D(tA, clamp(uvA, 0.0, 1.0));
+            vec4 cB = texture2D(tB, clamp(uvB, 0.0, 1.0));
+            float m = 1.0 - smoothstep(r - 0.02, r + 0.02, dist);
+            vec3 col = mix(cA.rgb * (1.0 - 0.25 * k), cB.rgb, m) + vec3(0.85, 0.90, 1.0) * rim * 0.32;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `, { tA: { value: null }, tB: { value: null }, p: { value: 0 } })
+      },
+
+      "portal-out": {
+        dur: 1.20,
+        pass: makePass(THREE, renderer, `
+          uniform sampler2D tA, tB;
+          uniform float p;
+          void main() {
+            float k = p < 0.5 ? 4.0 * p * p * p : 1.0 - pow(-2.0 * p + 2.0, 3.0) * 0.5;
+            vec2 d = (vUv - 0.5) * vec2(uAspect, 1.0);
+            float dist = length(d);
+            float maxR = length(vec2(0.5 * uAspect, 0.5)) * 1.12;
+            float r = (1.0 - k) * maxR;
+            float rim = exp(-pow((dist - r) / 0.04, 2.0)) * sin(3.14159 * p);
+            vec2 uvA = (vUv - 0.5) * mix(1.0, 1.38, k) + 0.5;
+            vec2 uvB = (vUv - 0.5) * mix(0.82, 1.0, k) + 0.5;
+            vec4 cA = texture2D(tA, clamp(uvA, 0.0, 1.0));
+            vec4 cB = texture2D(tB, clamp(uvB, 0.0, 1.0));
+            float m = smoothstep(r - 0.02, r + 0.02, dist);
+            vec3 col = mix(cA.rgb, cB.rgb, m) + vec3(0.95, 0.88, 0.78) * rim * 0.28;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `, { tA: { value: null }, tB: { value: null }, p: { value: 0 } })
+      },
+
+      "wash": {
+        dur: 1.30,
+        pass: makePass(THREE, renderer, `
+          uniform sampler2D tA, tB;
+          uniform float p;
+          void main() {
+            float k = smoothstep(0.0, 1.0, p);
+            float n = fbm(vUv * vec2(5.5 * uAspect, 5.5) + vec2(0.0, p * 0.8));
+            float field = (vUv.x * 0.65 + (1.0 - vUv.y) * 0.35) * 0.72 + n * 0.36;
+            float thr = k * 1.22 - 0.06;
+            float m = 1.0 - smoothstep(thr - 0.045, thr + 0.045, field);
+            float pigment = exp(-pow((field - thr) / 0.028, 2.0)) * sin(3.14159 * p);
+            vec2 warp = vec2(n - 0.5) * 0.022 * pigment;
+            vec3 cA = texture2D(tA, clamp(vUv + warp, 0.0, 1.0)).rgb;
+            vec3 cB = texture2D(tB, clamp(vUv - warp, 0.0, 1.0)).rgb;
+            vec3 col = mix(cA, cB, m) * (1.0 - 0.28 * pigment);
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `, { tA: { value: null }, tB: { value: null }, p: { value: 0 } })
+      },
+
+      "slam": {
+        dur: 0.90,
+        pass: makePass(THREE, renderer, `
+          uniform sampler2D tA, tB;
+          uniform float p;
+          void main() {
+            float hit = clamp(p / 0.42, 0.0, 1.0);
+            float land = 1.0 - pow(1.0 - hit, 3.0);
+            float after = clamp((p - 0.42) / 0.58, 0.0, 1.0);
+            float shake = (1.0 - after) * (1.0 - after) * step(0.42, p) * 0.018;
+            vec2 off = vec2(sin(after * 48.0), cos(after * 62.0)) * shake;
+            float scale = mix(2.6, 1.0, land);
+            vec2 uvB = (vUv - 0.5) / scale + 0.5 + off;
+            float inB = step(0.0, uvB.x) * step(uvB.x, 1.0) * step(0.0, uvB.y) * step(uvB.y, 1.0);
+            vec3 cA = texture2D(tA, clamp(vUv + off * 0.5, 0.0, 1.0)).rgb * mix(1.0, 0.25, land);
+            vec3 cB = texture2D(tB, clamp(uvB, 0.0, 1.0)).rgb;
+            float flash = exp(-pow((p - 0.42) / 0.06, 2.0)) * 0.22;
+            vec3 col = mix(cA, cB, inB * smoothstep(0.02, 0.18, p)) + flash;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `, { tA: { value: null }, tB: { value: null }, p: { value: 0 } })
+      },
+
+      "daybreak": {
+        dur: 1.55,
+        pass: makePass(THREE, renderer, `
+          uniform sampler2D tA, tB;
+          uniform float p;
+          void main() {
+            float k = smoothstep(0.0, 1.0, p);
+            vec3 cA = texture2D(tA, vUv).rgb;
+            vec3 cB = texture2D(tB, vUv).rgb;
+            float n = fbm(vUv * vec2(4.0 * uAspect, 4.0));
+            float field = (1.0 - vUv.y) * 0.62 + (1.0 - luma(cA)) * 0.22 + n * 0.24;
+            float thr = k * 1.24 - 0.08;
+            float m = 1.0 - smoothstep(thr - 0.09, thr + 0.09, field);
+            float glow = exp(-pow((field - thr) / 0.11, 2.0)) * sin(3.14159 * p);
+            vec3 col = mix(cA, cB, m) + vec3(1.0, 0.80, 0.44) * glow * 0.52;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `, { tA: { value: null }, tB: { value: null }, p: { value: 0 } })
+      },
+
+      "line": {
+        dur: 1.15,
+        pass: makePass(THREE, renderer, `
+          uniform sampler2D tA, tB;
+          uniform float p;
+          void main() {
+            float k = p < 0.5 ? 4.0 * p * p * p : 1.0 - pow(-2.0 * p + 2.0, 3.0) * 0.5;
+            float wob = 0.008 * sin(vUv.y * 22.0 + p * 12.0) * sin(3.14159 * p);
+            float edge = k * 1.08 - 0.04 + wob;
+            float m = 1.0 - smoothstep(edge - 0.008, edge + 0.008, vUv.x);
+            float laser = exp(-pow((vUv.x - edge) / 0.012, 2.0)) * sin(3.14159 * p);
+            vec3 cA = texture2D(tA, vUv).rgb;
+            vec3 cB = texture2D(tB, vUv).rgb;
+            vec3 col = mix(cA, cB, m) + vec3(0.92, 0.32, 0.22) * laser * 0.65;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `, { tA: { value: null }, tB: { value: null }, p: { value: 0 } })
+      },
+
+      // 3D Page Curl ("fold")
+      "fold": {
+        dur: 1.25,
+        pass: makePass(THREE, renderer, `
+          uniform sampler2D tA, tB;
+          uniform float p;
+          void main() {
+            float k = smoothstep(0.0, 1.0, p);
+            vec2 dir = normalize(vec2(-1.0, 0.24));
+            float proj = dot(vUv - vec2(1.05, 0.0), dir);
+            // Curl axis travels from just off the right edge (all tA) across the page (all tB): no hard cut.
+            float cylPos = mix(-0.25, 1.45, k);
+            float R = 0.14;
+            float d = proj - cylPos;
+            vec3 cB = texture2D(tB, vUv).rgb;
+            if (d < -R) {
+              float sh = 1.0 - 0.35 * exp((d + R) / 0.09) * (1.0 - k);
+              gl_FragColor = vec4(cB * sh, 1.0);
+              return;
+            }
+            if (d > R * 3.14159 * 0.5) {
+              gl_FragColor = texture2D(tA, vUv);
+              return;
+            }
+            float theta = asin(clamp(d / R, -1.0, 1.0));
+            vec2 curlUv = vUv + dir * (R * theta - d);
+            vec2 backUv = vUv + dir * (R * (3.14159 - theta) - d);
+            if (backUv.x >= 0.0 && backUv.x <= 1.0 && backUv.y >= 0.0 && backUv.y <= 1.0 && d < R * 0.92) {
+              float shade = 0.78 + 0.22 * cos(theta);
+              vec3 paper = mix(vec3(0.94, 0.92, 0.88), texture2D(tA, backUv).rgb, 0.14) * shade;
+              gl_FragColor = vec4(paper, 1.0);
+            } else if (curlUv.x >= 0.0 && curlUv.x <= 1.0 && curlUv.y >= 0.0 && curlUv.y <= 1.0) {
+              float shade = 0.72 + 0.28 * cos(theta * 0.7);
+              gl_FragColor = vec4(texture2D(tA, curlUv).rgb * shade, 1.0);
+            } else {
+              gl_FragColor = vec4(cB, 1.0);
+            }
+          }
+        `, { tA: { value: null }, tB: { value: null }, p: { value: 0 } })
+      },
+
+      // Split-Flap Departure Board ("flaps" — signature entry into #dominoes!)
+      "flaps": {
+        dur: 1.25,
+        pass: makePass(THREE, renderer, `
+          uniform sampler2D tA, tB;
+          uniform float p;
+          void main() {
+            vec2 grid = vec2(16.0, 9.0);
+            vec2 cell = floor(vUv * grid);
+            vec2 local = fract(vUv * grid);
+            float delay = (cell.x / grid.x) * 0.42 + ((grid.y - 1.0 - cell.y) / grid.y) * 0.20 + hash12(cell) * 0.08;
+            float lp = clamp((p - delay) / 0.34, 0.0, 1.0);
+            float ang = lp * 3.14159265;
+            float cy = cos(ang);
+            float absCy = max(abs(cy), 0.03);
+            float persp = 1.0 + (local.y - 0.5) * sin(ang) * 0.22;
+            vec2 flapLocal = vec2((local.x - 0.5) / persp + 0.5, (local.y - 0.5) / absCy + 0.5);
+            float inside = step(0.0, flapLocal.x) * step(flapLocal.x, 1.0) * step(0.0, flapLocal.y) * step(flapLocal.y, 1.0);
+            vec2 sampleUv = (cell + clamp(flapLocal, 0.002, 0.998)) / grid;
+            float border = smoothstep(0.0, 0.03, local.x) * smoothstep(0.0, 0.04, local.y) * (1.0 - sin(3.14159 * p) * 0.12);
+            vec3 face = cy >= 0.0 ? texture2D(tA, sampleUv).rgb : texture2D(tB, sampleUv).rgb;
+            float shade = 0.55 + 0.45 * absCy;
+            vec3 gapBg = mix(texture2D(tA, vUv).rgb, texture2D(tB, vUv).rgb, step(0.5, lp)) * 0.22;
+            vec3 col = mix(gapBg, face * shade, inside);
+            col *= mix(1.0, border + 0.88 * (1.0 - border), sin(3.14159 * lp));
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `, { tA: { value: null }, tB: { value: null }, p: { value: 0 } })
+      },
+
+      // Fibrous Paper Tear ("tear" — signature entry into #futures!)
+      "tear": {
+        dur: 1.35,
+        pass: makePass(THREE, renderer, `
+          uniform sampler2D tA, tB;
+          uniform float p;
+          void main() {
+            float k = p < 0.5 ? 4.0 * p * p * p : 1.0 - pow(-2.0 * p + 2.0, 3.0) * 0.5;
+            float ripLine = 0.5 + (fbm(vec2(vUv.y * 9.0, 3.7)) - 0.5) * 0.11 + (vnoise(vec2(vUv.y * 42.0, 9.1)) - 0.5) * 0.022;
+            float spread = k * 0.68;
+            vec2 uvL = vUv + vec2(spread, k * 0.06 * (1.0 - vUv.y));
+            vec2 uvR = vUv - vec2(spread, -k * 0.06 * (1.0 - vUv.y));
+            float ripL = 0.5 + (fbm(vec2(uvL.y * 9.0, 3.7)) - 0.5) * 0.11 + (vnoise(vec2(uvL.y * 42.0, 9.1)) - 0.5) * 0.022;
+            float ripR = 0.5 + (fbm(vec2(uvR.y * 9.0, 3.7)) - 0.5) * 0.11 + (vnoise(vec2(uvR.y * 42.0, 9.1)) - 0.5) * 0.022;
+
+            vec3 col = texture2D(tB, vUv).rgb;
+            float shL = smoothstep(ripL + 0.05, ripL - 0.01, uvL.x) * step(0.0, uvL.x);
+            float shR = smoothstep(ripR - 0.05, ripR + 0.01, uvR.x) * step(uvR.x, 1.0);
+            col *= 1.0 - 0.35 * max(shL, shR) * (1.0 - k * 0.4);
+
+            if (uvL.x < ripL + 0.014 && uvL.x >= 0.0 && uvL.y <= 1.0) {
+              float fiber = smoothstep(ripL - 0.002, ripL + 0.014, uvL.x);
+              vec3 cA = texture2D(tA, clamp(uvL, 0.0, 1.0)).rgb;
+              col = mix(cA, vec3(0.95, 0.93, 0.89), fiber * step(0.01, k));
+            } else if (uvR.x > ripR - 0.014 && uvR.x <= 1.0 && uvR.y >= 0.0) {
+              float fiber = smoothstep(ripR + 0.002, ripR - 0.014, uvR.x);
+              vec3 cA = texture2D(tA, clamp(uvR, 0.0, 1.0)).rgb;
+              col = mix(cA, vec3(0.95, 0.93, 0.89), fiber * step(0.01, k));
+            }
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `, { tA: { value: null }, tB: { value: null }, p: { value: 0 } })
+      },
+
+      // Brass Aperture Iris ("iris" — 8-blade aperture opening with a brass rim)
+      "iris": {
+        dur: 1.15,
+        pass: makePass(THREE, renderer, `
+          uniform sampler2D tA, tB; uniform float p;
+          void main() {
+            vec2 d = (vUv - 0.5) * vec2(uAspect, 1.0);
+            float r = length(d), a = atan(d.y, d.x) + p * 1.15;
+            float blades = cos(a * 8.0) * 0.032 + 1.0;
+            float rad = smoothstep(0.0, 1.0, p) * 1.18;
+            float m = 1.0 - smoothstep(rad - 0.018, rad + 0.018, r * blades);
+            float brassRim = exp(-pow((r * blades - rad) / 0.012, 2.0)) * sin(3.14159 * p);
+            vec3 col = mix(texture2D(tA, vUv).rgb * (1.0 - 0.3*p), texture2D(tB, vUv).rgb, m);
+            gl_FragColor = vec4(col + vec3(1.15, 0.88, 0.42) * brassRim * 0.5, 1.0);
+          }
+        `, { tA: { value: null }, tB: { value: null }, p: { value: 0 } })
+      },
+
+      // Turbulent Sea-Spray Sweep ("sweep" — fbm-turbulent diagonal wipe with mist band)
+      "sweep": {
+        dur: 1.25,
+        pass: makePass(THREE, renderer, `
+          uniform sampler2D tA, tB; uniform float p;
+          void main() {
+            float k = smoothstep(0.0, 1.0, p);
+            float turb = fbm(vUv * vec2(6.5 * uAspect, 4.2) + vec2(-p * 2.2, p * 0.6));
+            float diag = vUv.x * 0.78 + (1.0 - vUv.y) * 0.22 + (turb - 0.5) * 0.26;
+            float pos = k * 1.48 - 0.24;
+            float band = exp(-pow((diag - pos) / 0.065, 2.0)) * sin(3.14159 * p);
+            float m = 1.0 - smoothstep(pos - 0.055, pos + 0.055, diag);
+            vec2 spray = vec2(band * 0.022, (turb - 0.5) * band * 0.015);
+            vec3 cA = texture2D(tA, clamp(vUv + spray, 0., 1.)).rgb;
+            vec3 cB = texture2D(tB, clamp(vUv - spray * 0.5, 0., 1.)).rgb;
+            vec3 mist = mix(vec3(0.18, 0.58, 0.62), vec3(1.55, 0.96, 0.45), turb) * band * 0.36;
+            gl_FragColor = vec4(mix(cA, cB, m) + mist, 1.0);
+          }
+        `, { tA: { value: null }, tB: { value: null }, p: { value: 0 } })
+      }
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // Post-processing Finishing Pass: Vignette + Film Grain + ±1/255 Dither + Blackout
+  // --------------------------------------------------------------------------
+  function makePostPass(THREE, renderer) {
+    return makePass(THREE, renderer, `
+      uniform sampler2D tScene;
+      uniform float uBlackout;
+      uniform float uVignette;
+      void main() {
+        vec3 col = texture2D(tScene, vUv).rgb;
+        vec2 q = vUv - 0.5;
+        float vig = 1.0 - dot(q, q) * uVignette;
+        col *= clamp(vig, 0.0, 1.0);
+        // Subtle film grain + ±1/255 anti-banding dither
+        float g = (hash12(gl_FragCoord.xy + fract(uTime) * 137.0) - 0.5);
+        col += g * (0.014 + 1.0 / 255.0);
+        col *= (1.0 - uBlackout);
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }
+    `, {
+      tScene: { value: null },
+      uBlackout: { value: 0 },
+      uVignette: { value: 0.42 }
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // Deck Runtime Controller
+  // --------------------------------------------------------------------------
+  function createCinematicDeck({ canvas, scenes, audio }) {
+    const THREE = window.THREE;
+    const qs = new URLSearchParams(location.search);
+    const headless = qs.has("headless");
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      powerPreference: "high-performance",
+      preserveDrawingBuffer: true
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.autoClear = false;
+
+    const dprCap = headless ? 1.5 : Math.min(window.devicePixelRatio || 1, 2);
+    let width = Math.max(2, Math.floor(window.innerWidth * dprCap));
+    let height = Math.max(2, Math.floor(window.innerHeight * dprCap));
+    let aspect = window.innerWidth / Math.max(1, window.innerHeight);
+
+    const rtOpts = {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: true,
+      stencilBuffer: false
+    };
+    const rtA = new THREE.WebGLRenderTarget(width, height, rtOpts);
+    const rtB = new THREE.WebGLRenderTarget(width, height, rtOpts);
+    const rtMix = new THREE.WebGLRenderTarget(width, height, { ...rtOpts, depthBuffer: false });
+
+    const transitions = buildTransitions(THREE, renderer);
+    const postPass = makePostPass(THREE, renderer);
+
+    const overlayEl = document.getElementById("overlay");
+    const hudPageEl = document.getElementById("hud-page");
+    const beatProgEl = document.getElementById("beat-progress");
+    const splitLineEl = document.getElementById("split-line");
+
+    let lang = document.documentElement.getAttribute("data-lang") || "zh";
+    let sceneIdx = 0;
+    let beatIdx = 0;
+    let beatElapsed = 0;
+    let sceneTime = 0;
+    let globalTime = 0;
+    let blackout = 0;
+    let targetBlackout = 0;
+    let autoplay = false;
+    let holdTimer = 0;
+    let splitX = 0.52;
+    const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
+
+    // Transition state
+    let trState = null; // { fromIdx, fromBeat, fromElapsed, fromTime, toIdx, toBeat, name, dur, elapsed, reverse }
+
+    // Scene instances
+    const runners = scenes.map((def, idx) => {
+      const dom = document.createElement("div");
+      dom.className = "scene-dom";
+      dom.dataset.scene = def.id;
+      overlayEl.appendChild(dom);
+      return {
+        def,
+        idx,
+        dom,
+        inst: null,
+        thumbUrl: null
+      };
+    });
+
+    function ensureScene(idx) {
+      const r = runners[idx];
+      if (!r.inst) {
+        const ctx = {
+          THREE,
+          renderer,
+          dom: r.dom,
+          Ease,
+          clamp,
+          lerp,
+          logLerp,
+          sfx: (name, opts) => audio && audio.play(name, opts),
+          get aspect() { return aspect; },
+          get lang() { return lang; },
+          get splitX() { return splitX; },
+          pin3D(el, vec3, camera) {
+            const v = vec3.clone().project(camera);
+            if (v.z > 1) {
+              el.style.opacity = "0";
+              return;
+            }
+            const x = (v.x * 0.5 + 0.5) * 1920;
+            const y = (-v.y * 0.5 + 0.5) * 1080;
+            el.style.left = `${x.toFixed(1)}px`;
+            el.style.top = `${y.toFixed(1)}px`;
+          }
+        };
+        r.inst = r.def.create(ctx);
+      }
+      return r;
+    }
+
+    function makeStateObj(def, bIdx, bElapsed, sTime, dt) {
+      const beats = def.beats;
+      const p = beats.map((b, i) => {
+        if (i < bIdx) return 1;
+        if (i > bIdx) return 0;
+        const d = Math.max(0.001, b.dur || 1);
+        return clamp((bElapsed - (b.delay || 0)) / d, 0, 1);
+      });
+      return {
+        beat: bIdx,
+        p,
+        t: sTime,
+        gt: globalTime,
+        dt,
+        lang,
+        splitX,
+        mouse: { x: mouse.sx, y: mouse.sy },
+        at(i) {
+          if (i < bIdx) return (beats[i].dur || 1) + 10;
+          if (i > bIdx) return 0;
+          return Math.max(0, bElapsed - (beats[i].delay || 0));
+        },
+        k(i, t0 = 0, t1 = 1, easeFn = Ease.smooth) {
+          if (i < bIdx) return 1;
+          if (i > bIdx) return 0;
+          const localT = Math.max(0, bElapsed - (beats[i].delay || 0));
+          return easeFn(clamp((localT - t0) / Math.max(0.0001, t1 - t0), 0, 1));
+        }
+      };
+    }
+
+    function renderRunnerToTarget(r, state, target) {
+      r.inst.update(state);
+      if (r.inst.render) {
+        r.inst.render(target, state);
+      } else {
+        renderer.setRenderTarget(target);
+        renderer.clear();
+        renderer.render(r.inst.scene, r.inst.camera);
+      }
+    }
+
+    function resize() {
+      const vw = Math.max(1, window.innerWidth);
+      const vh = Math.max(1, window.innerHeight);
+      aspect = vw / vh;
+      width = Math.max(2, Math.floor(vw * dprCap));
+      height = Math.max(2, Math.floor(vh * dprCap));
+      renderer.setSize(vw, vh, false);
+      renderer.setPixelRatio(dprCap);
+      rtA.setSize(width, height);
+      rtB.setSize(width, height);
+      rtMix.setSize(width, height);
+
+      // Fit 1920x1080 safe stage inside viewport
+      const scale = Math.min(vw / 1920, vh / 1080);
+      overlayEl.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(5)})`;
+
+      runners.forEach((r) => {
+        if (r.inst && r.inst.camera && r.inst.camera.isPerspectiveCamera) {
+          r.inst.camera.aspect = aspect;
+          r.inst.camera.updateProjectionMatrix();
+        }
+        if (r.inst && r.inst.resize) r.inst.resize(width, height, aspect);
+      });
+    }
+
+    function syncURLAndChrome() {
+      const r = runners[sceneIdx];
+      const hash = beatIdx > 0 ? `#${r.def.id}-${beatIdx + 1}` : `#${r.def.id}`;
+      if (location.hash !== hash) {
+        try { history.replaceState(null, "", hash); } catch (e) {}
+      }
+      const beatDef = r.def.beats[beatIdx] || r.def.beats[0];
+      hudPageEl.textContent = beatDef.page !== undefined ? beatDef.page : `${sceneIdx + 1} / ${scenes.length}`;
+      const sObj = makeStateObj(r.def, beatIdx, beatElapsed, sceneTime, 0);
+      const hudColor = typeof r.def.hud === "function" ? r.def.hud(sObj) : (r.def.hud || "#ffffff");
+      hudPageEl.style.color = hudColor;
+
+      // Interactive split bar only visible on #futures when not mid-transition
+      const onFutures = r.def.id === "futures" && !trState;
+      splitLineEl.style.display = onFutures ? "block" : "none";
+      if (onFutures) {
+        splitLineEl.style.left = `${(splitX * 100).toFixed(2)}%`;
+      }
+
+      if (audio) audio.setSceneBed(r.def.id);
+      if (onChangeCallback) onChangeCallback();
+    }
+
+    let onChangeCallback = null;
+
+    function goTo(targetSceneIdx, targetBeatIdx = 0, { instant = false } = {}) {
+      targetSceneIdx = clamp(targetSceneIdx, 0, scenes.length - 1);
+      const targetDef = scenes[targetSceneIdx];
+      targetBeatIdx = clamp(targetBeatIdx, 0, targetDef.beats.length - 1);
+
+      ensureScene(targetSceneIdx);
+
+      if (instant || targetSceneIdx === sceneIdx) {
+        trState = null;
+        sceneIdx = targetSceneIdx;
+        beatIdx = targetBeatIdx;
+        beatElapsed = 0;
+        holdTimer = 0;
+        runners.forEach((r, idx) => {
+          const vis = idx === sceneIdx;
+          r.dom.classList.toggle("is-visible", vis);
+          r.dom.style.opacity = vis ? "1" : "0";
+        });
+        syncURLAndChrome();
+        return;
+      }
+
+      const forward = targetSceneIdx > sceneIdx;
+      const trName = forward
+        ? (targetDef.enterWith || "fade")
+        : (scenes[sceneIdx].enterWith || "fade");
+      const trObj = transitions[trName] || transitions.fade;
+      const dur = forward ? trObj.dur : Math.max(0.45, trObj.dur * 0.65);
+
+      trState = {
+        fromIdx: sceneIdx,
+        fromBeat: beatIdx,
+        fromElapsed: beatElapsed,
+        fromTime: sceneTime,
+        toIdx: targetSceneIdx,
+        toBeat: targetBeatIdx,
+        name: trName,
+        trObj,
+        dur,
+        elapsed: 0,
+        reverse: !forward
+      };
+
+      sceneIdx = targetSceneIdx;
+      beatIdx = targetBeatIdx;
+      beatElapsed = 0;
+      sceneTime = 0;
+      holdTimer = 0;
+
+      if (audio) audio.playTransition(trName, !forward);
+      syncURLAndChrome();
+    }
+
+    function next() {
+      if (trState) trState = null; // Finish active transition cleanly on rapid click
+      const def = scenes[sceneIdx];
+      const b = def.beats[beatIdx];
+      const fullDur = (b.delay || 0) + (b.dur || 1);
+      // If current beat is less than 75% done and > 3.5s, jump to beat completion or advance?
+      // Matching reference deck: each click advances one beat immediately!
+      if (beatIdx < def.beats.length - 1) {
+        beatIdx++;
+        beatElapsed = 0;
+        holdTimer = 0;
+        if (audio) audio.play("tick", { gain: 0.22, pitch: 1.15 });
+        syncURLAndChrome();
+      } else if (sceneIdx < scenes.length - 1) {
+        goTo(sceneIdx + 1, 0);
+      } else {
+        autoplay = false;
+        if (onChangeCallback) onChangeCallback();
+      }
+    }
+
+    function prev() {
+      if (trState) trState = null;
+      if (beatIdx > 0) {
+        beatIdx--;
+        const b = scenes[sceneIdx].beats[beatIdx];
+        beatElapsed = (b.delay || 0) + (b.dur || 1);
+        holdTimer = 0;
+        if (audio) audio.play("tick", { gain: 0.20, pitch: 0.9 });
+        syncURLAndChrome();
+      } else if (sceneIdx > 0) {
+        const prevScene = scenes[sceneIdx - 1];
+        goTo(sceneIdx - 1, prevScene.beats.length - 1);
+        beatElapsed = (prevScene.beats[beatIdx].delay || 0) + (prevScene.beats[beatIdx].dur || 1);
+      }
+    }
+
+    function stepFrame(dt) {
+      const clampedDt = Math.min(dt, 0.06);
+      globalTime += clampedDt;
+      mouse.sx = lerp(mouse.sx, mouse.x, clamp(clampedDt * 7, 0, 1));
+      mouse.sy = lerp(mouse.sy, mouse.y, clamp(clampedDt * 7, 0, 1));
+      blackout = lerp(blackout, targetBlackout, clamp(clampedDt * 9, 0, 1));
+
+      const curRunner = ensureScene(sceneIdx);
+      const curDef = curRunner.def;
+      const curBeatDef = curDef.beats[beatIdx];
+      const totalBeatDur = (curBeatDef.delay || 0) + (curBeatDef.dur || 1);
+
+      if (trState) {
+        trState.elapsed += clampedDt;
+        trState.fromTime += clampedDt;
+        sceneTime += clampedDt;
+        beatElapsed += clampedDt * 0.65;
+
+        const rawP = clamp(trState.elapsed / trState.dur, 0, 1);
+        const fromR = ensureScene(trState.fromIdx);
+        const toR = curRunner;
+
+        const sFrom = makeStateObj(fromR.def, trState.fromBeat, trState.fromElapsed, trState.fromTime, clampedDt);
+        const sTo = makeStateObj(toR.def, beatIdx, beatElapsed, sceneTime, clampedDt);
+
+        if (!trState.reverse) {
+          renderRunnerToTarget(fromR, sFrom, rtA);
+          renderRunnerToTarget(toR, sTo, rtB);
+          trState.trObj.pass.u.tA.value = rtA.texture;
+          trState.trObj.pass.u.tB.value = rtB.texture;
+          trState.trObj.pass.u.p.value = rawP;
+        } else {
+          renderRunnerToTarget(toR, sTo, rtA);
+          renderRunnerToTarget(fromR, sFrom, rtB);
+          trState.trObj.pass.u.tA.value = rtA.texture;
+          trState.trObj.pass.u.tB.value = rtB.texture;
+          trState.trObj.pass.u.p.value = 1 - rawP;
+        }
+        trState.trObj.pass.render(rtMix, aspect, globalTime);
+
+        // Crossfade DOM layers smoothly across the shader transition
+        runners.forEach((r, idx) => {
+          if (idx === trState.fromIdx) {
+            r.dom.classList.add("is-visible");
+            r.dom.style.opacity = String((1 - Ease.smooth(clamp(rawP * 1.4, 0, 1))).toFixed(3));
+          } else if (idx === trState.toIdx) {
+            r.dom.classList.add("is-visible");
+            r.dom.style.opacity = String(Ease.smooth(clamp((rawP - 0.25) / 0.75, 0, 1)).toFixed(3));
+          } else {
+            r.dom.classList.remove("is-visible");
+            r.dom.style.opacity = "0";
+          }
+        });
+
+        postPass.u.tScene.value = rtMix.texture;
+        postPass.u.uBlackout.value = blackout;
+        postPass.render(null, aspect, globalTime);
+
+        if (rawP >= 1) {
+          fromR.dom.classList.remove("is-visible");
+          fromR.dom.style.opacity = "";
+          toR.dom.classList.add("is-visible");
+          toR.dom.style.opacity = "1";
+          trState = null;
+          syncURLAndChrome();
+        }
+      } else {
+        sceneTime += clampedDt;
+        beatElapsed += clampedDt;
+
+        runners.forEach((r, idx) => {
+          const vis = idx === sceneIdx;
+          r.dom.classList.toggle("is-visible", vis);
+          r.dom.style.opacity = vis ? "1" : "0";
+        });
+
+        const sCur = makeStateObj(curDef, beatIdx, beatElapsed, sceneTime, clampedDt);
+        renderRunnerToTarget(curRunner, sCur, rtA);
+
+        postPass.u.tScene.value = rtA.texture;
+        postPass.u.uBlackout.value = blackout;
+        postPass.render(null, aspect, globalTime);
+
+        // Update dynamic HUD color if function
+        if (typeof curDef.hud === "function") {
+          hudPageEl.style.color = curDef.hud(sCur);
+        }
+
+        // Autoplay film progression
+        if (autoplay && beatElapsed >= totalBeatDur) {
+          holdTimer += clampedDt;
+          if (holdTimer >= (curBeatDef.hold || 3.0)) {
+            next();
+          }
+        }
+      }
+
+      // Beat progress bar
+      const totalSteps = scenes.reduce((acc, s) => acc + s.beats.length, 0);
+      let curStep = 0;
+      for (let i = 0; i < sceneIdx; i++) curStep += scenes[i].beats.length;
+      curStep += beatIdx + clamp(beatElapsed / Math.max(0.1, totalBeatDur), 0, 1);
+      beatProgEl.style.width = `${((curStep / totalSteps) * 100).toFixed(2)}%`;
+    }
+
+    // Prewarm all shaders + bake real WebGL thumbnails for Overview Grid
+    async function warmAll(onProgress) {
+      const thumbRT = new THREE.WebGLRenderTarget(480, 270, rtOpts);
+      const pixels = new Uint8Array(480 * 270 * 4);
+      const c2d = document.createElement("canvas");
+      c2d.width = 480;
+      c2d.height = 270;
+      const ctx2d = c2d.getContext("2d");
+      const imgData = ctx2d.createImageData(480, 270);
+
+      for (let i = 0; i < runners.length; i++) {
+        const r = ensureScene(i);
+        const lastBeat = r.def.beats.length - 1;
+        const bDef = r.def.beats[lastBeat];
+        const sSnap = makeStateObj(r.def, lastBeat, (bDef.delay || 0) + (bDef.dur || 1), 6.0, 0);
+        renderRunnerToTarget(r, sSnap, thumbRT);
+
+        renderer.readRenderTargetPixels(thumbRT, 0, 0, 480, 270, pixels);
+        // Flip Y from WebGL bottom-up to Canvas2D top-down
+        for (let y = 0; y < 270; y++) {
+          const srcOff = (269 - y) * 480 * 4;
+          const dstOff = y * 480 * 4;
+          for (let x = 0; x < 480 * 4; x += 4) {
+            imgData.data[dstOff + x]     = pixels[srcOff + x];
+            imgData.data[dstOff + x + 1] = pixels[srcOff + x + 1];
+            imgData.data[dstOff + x + 2] = pixels[srcOff + x + 2];
+            imgData.data[dstOff + x + 3] = 255;
+          }
+        }
+        ctx2d.putImageData(imgData, 0, 0);
+        r.thumbUrl = c2d.toDataURL("image/jpeg", 0.82);
+
+        if (onProgress) onProgress((i + 1) / runners.length);
+        if (!headless) await new Promise((res) => requestAnimationFrame(res));
+      }
+      thumbRT.dispose();
+    }
+
+    // Parse initial hash (#dominoes or #dominoes-2)
+    function applyHash(instant = true) {
+      const m = /^#([a-z0-9-]+?)(?:-(\d+))?$/i.exec(location.hash || "");
+      if (!m) {
+        goTo(0, 0, { instant: true });
+        return;
+      }
+      const idx = scenes.findIndex((s) => s.id === m[1].toLowerCase());
+      if (idx >= 0) {
+        const b = m[2] ? Math.max(0, parseInt(m[2], 10) - 1) : 0;
+        goTo(idx, b, { instant });
+      } else {
+        goTo(0, 0, { instant: true });
+      }
+    }
+
+    // Mouse / Touch Parallax & Interactive Split Dragging
+    let draggingSplit = false;
+    window.addEventListener("pointermove", (e) => {
+      mouse.x = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      mouse.y = -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
+      if (draggingSplit) {
+        splitX = clamp(e.clientX / Math.max(1, window.innerWidth), 0.08, 0.92);
+        splitLineEl.style.left = `${(splitX * 100).toFixed(2)}%`;
+      }
+    });
+    splitLineEl.addEventListener("pointerdown", (e) => {
+      draggingSplit = true;
+      e.stopPropagation();
+    });
+    window.addEventListener("pointerup", () => { draggingSplit = false; });
+    window.addEventListener("resize", resize);
+    window.addEventListener("hashchange", () => applyHash(false));
+
+    resize();
+
+    // Animation loop
+    let lastTs = performance.now();
+    function loop(now) {
+      const dt = Math.max(0, (now - lastTs) / 1000);
+      lastTs = now;
+      stepFrame(dt);
+      if (!headless) requestAnimationFrame(loop);
+    }
+
+    return {
+      scenes,
+      runners,
+      warmAll,
+      applyHash,
+      startLoop() {
+        lastTs = performance.now();
+        if (!headless) requestAnimationFrame(loop);
+        else stepFrame(0.016);
+      },
+      step(seconds) {
+        const frames = Math.max(1, Math.round(seconds * 60));
+        for (let i = 0; i < frames; i++) stepFrame(1 / 60);
+      },
+      goTo,
+      next,
+      prev,
+      get sceneIdx() { return sceneIdx; },
+      get beatIdx() { return beatIdx; },
+      get autoplay() { return autoplay; },
+      setAutoplay(v) {
+        autoplay = !!v;
+        holdTimer = 0;
+        if (onChangeCallback) onChangeCallback();
+      },
+      get lang() { return lang; },
+      setLang(nextLang) {
+        lang = nextLang === "en" ? "en" : "zh";
+        document.documentElement.setAttribute("data-lang", lang);
+        // Trigger immediate DOM text refresh on current scene
+        const r = ensureScene(sceneIdx);
+        r.inst.update(makeStateObj(r.def, beatIdx, beatElapsed, sceneTime, 0));
+        if (onChangeCallback) onChangeCallback();
+      },
+      toggleBlackout() {
+        targetBlackout = targetBlackout > 0.5 ? 0 : 1;
+      },
+      onChange(fn) {
+        onChangeCallback = fn;
+      }
+    };
+  }
+
+  window.CreateCinematicDeck = createCinematicDeck;
+})();
+
+
+// ============================================================================
+// §3 STUDIO-GRADE STARTER SCENES (Raymarched Emerald Ocean + Volumetric Sky)
+// ============================================================================
+window.SCENES_PART_1 = [
+  {
+    id: "ocean",
+    title: { zh: "光线步进海浪与锚定纸船", en: "Raymarched Ocean & Origami" },
+    enterWith: "fold",
+    hud: "#ffffff",
+    beats: [
+      { dur: 3.5, hold: 3.0, page: "233", notes: { zh: "平静翡翠海面与折纸船。", en: "Calm emerald ocean & origami boat." } },
+      { dur: 5.0, hold: 4.0, page: "610", notes: { zh: "云层破晓，海潮涌起。", en: "Clouds break golden as swells rise." } }
+    ],
+    create(ctx) {
+      const { THREE, dom, Ease, lerp } = ctx;
+      const scene = new THREE.Scene();
+      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uAspect: { value: 16 / 9 },
+          uOpen: { value: 0.15 },
+          uChop: { value: 0.7 },
+          uMouse: { value: new THREE.Vector2(0, 0) }
+        },
+        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+        fragmentShader: `
+          precision highp float;
+          varying vec2 vUv;
+          uniform float uTime, uAspect, uOpen, uChop;
+          uniform vec2 uMouse;
+
+          float hash12(vec2 p){ vec3 p3=fract(vec3(p.xyx)*.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+          float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y); }
+          float fbm(vec2 q){ float s=0.,a=.5; mat2 m=mat2(.8,.6,-.6,.8); for(int i=0;i<5;i++){ s+=a*vnoise(q); q=m*q*2.05+vec2(uTime*.025,-uTime*.015); a*=.49; } return s; }
+
+          float seaH(vec2 p) {
+            float h = 0.16 * uChop * sin(dot(p, vec2(0.42, 0.26)) - uTime * 1.35);
+            h += 0.10 * uChop * sin(dot(p, vec2(-0.28, 0.46)) - uTime * 1.65 + 1.1);
+            vec2 q = p * 0.95; float a = 0.065 * uChop; mat2 r = mat2(0.80, -0.60, 0.60, 0.80);
+            for (int i = 0; i < 6; i++) {
+              h += a * (vnoise(q + vec2(uTime * 0.55, -uTime * 0.35)) * 2.0 - 1.0);
+              q = r * q * 2.08; a *= 0.50;
+            }
+            return h;
+          }
+          vec3 seaN(vec2 p, float d) {
+            float e = max(0.012, d * 0.0022);
+            float c = seaH(p);
+            return normalize(vec3(c - seaH(p + vec2(e, 0.0)), e, c - seaH(p + vec2(0.0, e))));
+          }
+          vec3 skyCol(vec3 rd, vec3 sun) {
+            float y = max(rd.y, 0.0);
+            float s = max(dot(rd, sun), 0.0);
+            vec3 lo = mix(vec3(0.75, 0.65, 0.48), vec3(1.42, 0.76, 0.36), uOpen);
+            vec3 hi = mix(vec3(0.11, 0.15, 0.20), vec3(0.15, 0.25, 0.38), uOpen);
+            vec3 c = mix(lo * 0.56, hi, pow(y, 0.45));
+            c += lo * pow(s, 12.0) * 0.55 + vec3(2.6, 1.7, 0.9) * pow(s, 240.0) + vec3(14.0, 9.5, 5.5) * smoothstep(0.9993, 0.99985, s);
+            if (rd.y > 0.008) {
+              vec2 cq = rd.xz / (rd.y + 0.08) * 1.3 + vec2(uTime * 0.04, 0.0);
+              float n = fbm(cq), nl = fbm(cq + sun.xz * 0.5);
+              float lit = clamp((n - nl) * 3.6 + 0.45, 0.0, 1.0);
+              float cov = smoothstep(0.35 + uOpen * 0.14, 0.74, n) * smoothstep(0.008, 0.13, rd.y);
+              c = mix(c, vec3(0.06, 0.08, 0.11) + lo * lit * 0.72, cov * 0.88);
+            }
+            return c;
+          }
+          vec3 agx(vec3 x){ x *= 0.86; x = max(vec3(0.0), x - 0.004); return (x*(6.2*x+0.5))/(x*(6.2*x+1.7)+0.06); }
+
+          void main() {
+            vec2 uv = (vUv - 0.5) * vec2(uAspect, 1.0);
+            vec3 ro = vec3(uMouse.x * 0.5, 1.55 + uMouse.y * 0.15, 6.2);
+            vec3 ta = vec3(0.0, 0.45, 0.0);
+            vec3 fw = normalize(ta - ro), rt = normalize(cross(fw, vec3(0,1,0))), up = cross(rt, fw);
+            vec3 rd = normalize(fw * 1.28 + uv.x * rt + uv.y * up);
+            vec3 sun = normalize(vec3(-0.22, 0.085 + uOpen * 0.04, -1.0));
+
+            vec3 hdr = skyCol(rd, sun);
+            if (rd.y < 0.02) {
+              float t = 0.0, pt = 0.0; bool hit = false;
+              for (int i = 0; i < 84; i++) {
+                vec3 p = ro + rd * t;
+                float d = p.y - seaH(p.xz);
+                if (d < 0.0012 * t) {
+                  float a = pt, b = t;
+                  for (int k = 0; k < 5; k++) { float m = 0.5*(a+b); if ((ro+rd*m).y < seaH((ro+rd*m).xz)) b = m; else a = m; }
+                  t = b; hit = true; break;
+                }
+                pt = t; t += max(0.025, d * 0.62);
+                if (t > 240.0) break;
+              }
+              if (!hit && rd.y < -0.002) { t = min(240.0, -ro.y / rd.y); hit = true; }
+              if (hit) {
+                vec3 p = ro + rd * t;
+                vec3 N = seaN(p.xz, t);
+                vec3 V = -rd;
+                float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+                vec3 refl = skyCol(reflect(-V, N), sun);
+                // Beer-Lambert emerald-turquoise subsurface scattering & shallow sand caustics
+                float sub = pow(max(dot(sun, -N) + N.y * 0.5, 0.0), 2.5);
+                float caus = pow(vnoise(p.xz * 2.8 + uTime * 0.7), 3.0);
+                vec3 body = vec3(0.012, 0.095, 0.098) + vec3(0.04, 0.24, 0.21) * sub * (0.6 + 0.8 * uOpen) + vec3(0.06, 0.22, 0.18) * caus * exp(-t * 0.08);
+                vec3 H = normalize(sun + V);
+                float spec = pow(max(dot(N, H), 0.0), 320.0) * 8.5;
+                vec3 sea = mix(body, refl, fres) + vec3(2.2, 1.5, 0.85) * spec;
+                hdr = mix(sea, skyCol(vec3(rd.x, 0.01, rd.z), sun), smoothstep(75.0, 235.0, t));
+              }
+            }
+            gl_FragColor = vec4(agx(hdr), 1.0);
+          }
+        `
+      });
+      scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+
+      dom.innerHTML = `<h1 class="st-headline ink-light" id="o-h" style="left:118px;top:120px"></h1>`;
+      return {
+        scene, camera,
+        update(s) {
+          const k = s.k(1, 0, 4.5, Ease.io3);
+          mat.uniforms.uTime.value = s.t;
+          mat.uniforms.uAspect.value = ctx.aspect;
+          mat.uniforms.uOpen.value = lerp(0.12, 0.88, k);
+          mat.uniforms.uChop.value = lerp(0.65, 1.15, k);
+          mat.uniforms.uMouse.value.set(s.mouse.x, s.mouse.y);
+          dom.querySelector("#o-h").innerHTML = s.beat === 0
+            ? (s.lang === "en" ? "Your gut expects tomorrow<br>to look like today." : "直觉总以为，<br>明天会和今天差不多。")
+            : (s.lang === "en" ? "Let go." : "松手。");
+        }
+      };
+    }
+  }
+];
+window.SCENES_PART_2 = [];
+
+
+// ---- CineDeck layer (scenes come from the share link, see /cinedeck/boot.js) ----
+  </script>
+  <script src="/cinedeck/schema.js?v=2973bf8b79"></script>
+  <script src="/cinedeck/examples.js?v=2973bf8b79"></script>
+  <script src="/cinedeck/worlds.js?v=2973bf8b79"></script>
+  <script src="/cinedeck/boot.js?v=2973bf8b79"></script>
+  <script>
+// ============================================================================
+// §5 UI CHROME, KEYBOARD/TOUCH NAVIGATION, OVERVIEW, NOTES & POPUP PRESENTER
+// ============================================================================
+(function () {
+  async function bootPresentation() {
+    const canvas = document.getElementById("stage");
+    const uiRoot = document.getElementById("ui");
+    const loadEl = document.getElementById("load-screen");
+    const loadBarFill = document.getElementById("load-fill");
+
+    const allScenes = [...(window.SCENES_PART_1 || []), ...(window.SCENES_PART_2 || [])];
+    const audio = window.CreateProceduralAudio();
+
+    let deck;
+    try {
+      deck = window.CreateCinematicDeck({ canvas, scenes: allScenes, audio });
+      window.__deck = deck;
+    } catch (err) {
+      console.error(err);
+      loadEl.innerHTML = `<p>需要支持 WebGL 的现代浏览器（Chrome / Safari / Edge / Firefox）。</p>`;
+      return;
+    }
+
+    const qs = new URLSearchParams(location.search);
+    if (qs.get("lang") === "en") {
+      document.documentElement.setAttribute("data-lang", "en");
+      deck.setLang("en");
+    }
+
+    if (!qs.has("quick") && !qs.has("headless")) {
+      await deck.warmAll((p) => {
+        if (loadBarFill) loadBarFill.style.width = `${Math.round(p * 100)}%`;
+      });
+    } else if (qs.has("thumbnails")) {
+      await deck.warmAll();
+    }
+    if (loadEl) loadEl.hidden = true;
+
+    // Build UI Controls inside #ui
+    const bar = document.createElement("div");
+    bar.id = "director-bar";
+    bar.innerHTML = `
+      <button type="button" id="btn-prev" title="上一拍 (←)">‹</button>
+      <span class="scene-tag" id="bar-status">1 / 13</span>
+      <button type="button" id="btn-next" title="下一拍 (→ / Space)">›</button>
+      <span class="sep"></span>
+      <button type="button" id="btn-lang" title="切换中英文 (L)">中 / EN</button>
+      <button type="button" id="btn-auto" title="电影自动连播 (A)">自动播放</button>
+      <button type="button" id="btn-mute" title="程序化音效开关 (M)">音效: 开</button>
+      <span class="sep"></span>
+      <button type="button" id="btn-over" title="全片场景总览 (O)">总览 (O)</button>
+      <button type="button" id="btn-notes" title="演讲逐字稿与舞台提示 (N)">提词 (N)</button>
+      <button type="button" id="btn-help" title="快捷键 (?)">?</button>
+    `;
+
+    const notesBar = document.createElement("div");
+    notesBar.className = "notes-bar";
+    notesBar.hidden = true;
+    notesBar.innerHTML = `<p id="notes-text"></p><div class="meta" id="notes-meta"></div>`;
+
+    const overviewGrid = document.createElement("div");
+    overviewGrid.className = "overview-grid";
+    overviewGrid.hidden = true;
+
+    const helpSheet = document.createElement("div");
+    helpSheet.className = "help-sheet";
+    helpSheet.hidden = true;
+    helpSheet.innerHTML = `
+      <b>→ / Space / 单击舞台</b><span>推进下一拍 (Next Beat)</span>
+      <b>← / Backspace</b><span>回退上一拍（反向播放转场）</span>
+      <b>O</b><span>打开 13 幕实时渲染缩略图总览</span>
+      <b>N / P</b><span>底部提词栏 / 弹出双屏演讲者窗口</span>
+      <b>L</b><span>一键切换 中文演说版 ⇄ Original EN</span>
+      <b>A</b><span>开启/关闭 全自动电影连播模式</span>
+      <b>M</b><span>静音 / 开启 Web Audio 合成音效</span>
+      <b>B / F</b><span>黑场暂停 (Blackout) / 全屏 (Fullscreen)</span>
+      <b>#dominoes</b><span>URL Hash 直达任意幕（如 #dominoes-2）</span>
+    `;
+
+    uiRoot.append(bar, notesBar, overviewGrid, helpSheet);
+
+    let presenterWin = null;
+
+    function showToast(msg) {
+      const t = document.createElement("div");
+      t.className = "toast";
+      t.textContent = msg;
+      uiRoot.appendChild(t);
+      setTimeout(() => { t.style.opacity = "0"; }, 1400);
+      setTimeout(() => { t.remove(); }, 1850);
+    }
+
+    function renderOverviewCards() {
+      overviewGrid.innerHTML = "";
+      deck.runners.forEach((r, idx) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "overview-card";
+        card.setAttribute("aria-current", idx === deck.sceneIdx ? "true" : "false");
+        const titleStr = typeof r.def.title === "object" ? r.def.title[deck.lang] : r.def.title;
+        card.innerHTML = `
+          <div class="overview-thumb" style="${r.thumbUrl ? `background-image:url(${r.thumbUrl})` : ""}"></div>
+          <div class="overview-label">
+            <span>${idx + 1}. ${titleStr}</span>
+            <code>#${r.def.id}</code>
+          </div>
+        `;
+        card.addEventListener("click", (e) => {
+          e.stopPropagation();
+          audio.unlock();
+          overviewGrid.hidden = true;
+          deck.goTo(idx, 0);
+        });
+        overviewGrid.appendChild(card);
+      });
+    }
+
+    function refreshUI() {
+      const def = deck.scenes[deck.sceneIdx];
+      const beatObj = def.beats[deck.beatIdx] || def.beats[0];
+      document.getElementById("bar-status").textContent =
+        `${deck.sceneIdx + 1}/${deck.scenes.length} · #${def.id} (${deck.beatIdx + 1}/${def.beats.length})`;
+
+      const autoBtn = document.getElementById("btn-auto");
+      autoBtn.classList.toggle("is-on", deck.autoplay);
+      autoBtn.textContent = deck.lang === "en"
+        ? (deck.autoplay ? "Auto: ON" : "Auto")
+        : (deck.autoplay ? "连播: 开" : "自动播放");
+
+      const muteBtn = document.getElementById("btn-mute");
+      muteBtn.textContent = deck.lang === "en"
+        ? (audio.muted ? "Sound: OFF" : "Sound: ON")
+        : (audio.muted ? "音效: 关" : "音效: 开");
+
+      // Notes content
+      const noteText = beatObj.notes
+        ? (typeof beatObj.notes === "object" ? beatObj.notes[deck.lang] : beatObj.notes)
+        : "";
+      document.getElementById("notes-text").textContent = noteText;
+      document.getElementById("notes-meta").textContent =
+        `Scene ${deck.sceneIdx + 1}/${deck.scenes.length} (#${def.id})\nBeat ${deck.beatIdx + 1}/${def.beats.length} · enter: ${def.enterWith}`;
+
+      if (!overviewGrid.hidden) renderOverviewCards();
+
+      if (presenterWin && !presenterWin.closed) {
+        const pDoc = presenterWin.document;
+        const nEl = pDoc.getElementById("pw-notes");
+        const mEl = pDoc.getElementById("pw-meta");
+        if (nEl) nEl.textContent = noteText;
+        if (mEl) mEl.textContent = `#${def.id} — Scene ${deck.sceneIdx + 1}/${deck.scenes.length} · Beat ${deck.beatIdx + 1}/${def.beats.length}`;
+      }
+    }
+
+    deck.onChange(refreshUI);
+
+    function toggleOverview() {
+      if (overviewGrid.hidden) {
+        // Ensure thumbnails exist even if ?quick was used
+        const missing = deck.runners.some((r) => !r.thumbUrl);
+        if (missing) {
+          deck.warmAll().then(() => {
+            renderOverviewCards();
+            overviewGrid.hidden = false;
+          });
+          return;
+        }
+        renderOverviewCards();
+        overviewGrid.hidden = false;
+      } else {
+        overviewGrid.hidden = true;
+      }
+    }
+
+    function openPresenterPopup() {
+      presenterWin = window.open("", "cinematic-presenter", "width=760,height=480");
+      if (!presenterWin) {
+        notesBar.hidden = false;
+        showToast("弹窗被拦截，已打开底部提词栏");
+        return;
+      }
+      presenterWin.document.open();
+      presenterWin.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Presenter Script</title>
+        <style>body{margin:0;background:#101218;color:#f3f5f8;font:26px/1.55 -apple-system,"PingFang SC",sans-serif;padding:36px;display:grid;gap:20px}
+        #pw-notes{white-space:pre-line}#pw-meta{font:16px monospace;color:#9aa3b2}</style></head>
+        <body><div id="pw-meta"></div><div id="pw-notes"></div></body></html>`);
+      presenterWin.document.close();
+      presenterWin.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === " ") deck.next();
+        if (e.key === "ArrowLeft") deck.prev();
+      });
+      refreshUI();
+    }
+
+    // Button listeners
+    document.getElementById("btn-prev").onclick = (e) => { e.stopPropagation(); audio.unlock(); deck.prev(); };
+    document.getElementById("btn-next").onclick = (e) => { e.stopPropagation(); audio.unlock(); deck.next(); };
+    document.getElementById("btn-lang").onclick = (e) => {
+      e.stopPropagation();
+      audio.unlock();
+      const nextL = deck.lang === "zh" ? "en" : "zh";
+      deck.setLang(nextL);
+      showToast(nextL === "zh" ? "已切换为：中文演说版" : "Switched to: Original English");
+    };
+    document.getElementById("btn-auto").onclick = (e) => {
+      e.stopPropagation();
+      audio.unlock();
+      deck.setAutoplay(!deck.autoplay);
+      showToast(deck.autoplay ? "自动电影连播：开启" : "自动电影连播：关闭");
+    };
+    document.getElementById("btn-mute").onclick = (e) => {
+      e.stopPropagation();
+      audio.unlock();
+      audio.setMuted(!audio.muted);
+      if (!audio.muted) audio.setSceneBed(deck.scenes[deck.sceneIdx].id);
+      refreshUI();
+    };
+    document.getElementById("btn-over").onclick = (e) => { e.stopPropagation(); audio.unlock(); toggleOverview(); };
+    document.getElementById("btn-notes").onclick = (e) => {
+      e.stopPropagation();
+      notesBar.hidden = !notesBar.hidden;
+    };
+    document.getElementById("btn-help").onclick = (e) => {
+      e.stopPropagation();
+      helpSheet.hidden = !helpSheet.hidden;
+    };
+
+    // Click on stage advances one beat (just like Keynote / The Last Boring Slide)
+    canvas.addEventListener("click", () => {
+      audio.unlock();
+      if (!overviewGrid.hidden) { overviewGrid.hidden = true; return; }
+      if (!helpSheet.hidden) { helpSheet.hidden = true; return; }
+      deck.next();
+    });
+
+    // Touch swipe navigation
+    let touchX0 = null;
+    canvas.addEventListener("touchstart", (e) => {
+      audio.unlock();
+      if (e.touches.length === 1) touchX0 = e.touches[0].clientX;
+    }, { passive: true });
+    canvas.addEventListener("touchend", (e) => {
+      if (touchX0 === null || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchX0;
+      touchX0 = null;
+      if (Math.abs(dx) > 44) {
+        if (dx < 0) deck.next();
+        else deck.prev();
+      }
+    }, { passive: true });
+
+    // Full Keyboard Suite
+    window.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      audio.unlock();
+      switch (e.key) {
+        case "ArrowRight":
+        case "ArrowDown":
+        case "PageDown":
+        case " ":
+        case "Enter":
+          e.preventDefault();
+          if (!overviewGrid.hidden) overviewGrid.hidden = true;
+          else deck.next();
+          break;
+        case "ArrowLeft":
+        case "ArrowUp":
+        case "PageUp":
+        case "Backspace":
+          e.preventDefault();
+          deck.prev();
+          break;
+        case "Home":
+          e.preventDefault();
+          deck.goTo(0, 0);
+          break;
+        case "End":
+          e.preventDefault();
+          deck.goTo(deck.scenes.length - 1, 0);
+          break;
+        case "o":
+        case "O":
+          toggleOverview();
+          break;
+        case "n":
+        case "N":
+          notesBar.hidden = !notesBar.hidden;
+          break;
+        case "p":
+        case "P":
+          openPresenterPopup();
+          break;
+        case "a":
+        case "A":
+          deck.setAutoplay(!deck.autoplay);
+          showToast(deck.autoplay ? "Autoplay ON" : "Autoplay OFF");
+          break;
+        case "l":
+        case "L":
+          deck.setLang(deck.lang === "zh" ? "en" : "zh");
+          break;
+        case "m":
+        case "M":
+          audio.setMuted(!audio.muted);
+          if (!audio.muted) audio.setSceneBed(deck.scenes[deck.sceneIdx].id);
+          refreshUI();
+          break;
+        case "b":
+        case "B":
+        case ".":
+          deck.toggleBlackout();
+          break;
+        case "f":
+        case "F":
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+          else document.exitFullscreen().catch(() => {});
+          break;
+        case "?":
+        case "h":
+        case "H":
+          helpSheet.hidden = !helpSheet.hidden;
+          break;
+        case "Escape":
+          overviewGrid.hidden = true;
+          helpSheet.hidden = true;
+          notesBar.hidden = true;
+          break;
+      }
+    });
+
+    // Idle auto-hide cursor & director bar after 2.4s
+    let idleTimer = null;
+    function resetIdle() {
+      document.body.classList.remove("idle");
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        if (overviewGrid.hidden && helpSheet.hidden) {
+          document.body.classList.add("idle");
+        }
+      }, 2400);
+    }
+    window.addEventListener("pointermove", resetIdle);
+    window.addEventListener("keydown", resetIdle);
+    resetIdle();
+
+    // Start at URL hash (#dominoes etc.) or Scene 0
+    deck.applyHash(true);
+    refreshUI();
+    deck.startLoop();
+    window.ready = true;
+  }
+
+  window.addEventListener("DOMContentLoaded", bootPresentation);
+})();
+
+  </script>
+</body>
+</html>
