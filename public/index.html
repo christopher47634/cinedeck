@@ -65,6 +65,9 @@
     .chip:hover { color: var(--ink); border-color: rgba(244,241,234,0.4); }
     #status { min-height: 24px; font-size: 14px; color: var(--dim); }
     #status.err { color: #ff8a7a; }
+    #progress { display: none; height: 6px; border-radius: 999px; background: rgba(244,241,234,0.12); overflow: hidden; }
+    #progress.on { display: block; }
+    #progress i { display: block; height: 100%; width: 0%; background: var(--red); border-radius: 999px; transition: width 0.5s linear; }
     #result { display: none; margin-top: 8px; padding: 18px; border: 1px solid var(--line); border-radius: 6px; }
     #result.on { display: grid; gap: 12px; }
     #result .link { display: flex; gap: 8px; }
@@ -108,7 +111,7 @@
 
     <section id="make">
       <h2>Make your own</h2>
-      <p class="sub2">A topic is enough. Add an audience and tone if you want the script to fit a room. It takes about 10 to 40 seconds.</p>
+      <p class="sub2">A topic is enough. Add an audience and tone if you want the script to fit a room. Gemini usually needs about 20 to 60 seconds; a progress bar tracks the wait.</p>
       <form id="gen">
         <label>Topic
           <textarea id="topic" name="topic" maxlength="300" required placeholder="e.g. Why our team should switch to four-week release cycles"></textarea>
@@ -125,6 +128,7 @@
           <label>Language<select id="lang"><option value="en">English</option><option value="zh">中文</option></select></label>
         </div>
         <div><button class="btn red" id="go" type="submit">Generate deck</button></div>
+        <div id="progress" role="progressbar" aria-label="Storyboard generation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
         <div id="status" role="status" aria-live="polite"></div>
         <div id="result">
           <div class="link"><input id="share" readonly aria-label="Share link"><button class="btn" type="button" id="copy">Copy</button><a class="btn red" id="open" href="#">Play</a></div>
@@ -168,7 +172,22 @@
       if (body.topic.trim().length < 3) { status("Give the deck a topic first.", true); return; }
       $("go").disabled = true; $("result").className = "";
       const t0 = Date.now();
-      const tick = setInterval(() => status(`Writing the storyboard with Gemini… ${Math.round((Date.now() - t0) / 1000)}s`), 500);
+      // Peer feedback 2026-12-16: generation ran past the old 10–40s estimate with no
+      // sense of progress. Show elapsed time, a typical-wait countdown and staged
+      // status; the bar eases toward (never past) 95% until Gemini actually answers.
+      const TYPICAL_S = 60;
+      const bar = $("progress"), fill = bar.querySelector("i");
+      bar.className = "on";
+      const renderProgress = () => {
+        const s = (Date.now() - t0) / 1000;
+        const pct = Math.min(95, Math.round(100 * (1 - Math.exp(-s / (TYPICAL_S * 0.55)))));
+        fill.style.width = pct + "%"; bar.setAttribute("aria-valuenow", pct);
+        const stage = s < 8 ? "Sending your topic to Gemini" : s < 35 ? "Gemini is writing the scenes and beats" : s < TYPICAL_S ? "Still writing — longer topics take a little more" : "Taking longer than usual — hang tight, it is still working";
+        const left = Math.max(0, Math.ceil(TYPICAL_S - s));
+        status(`${stage}… ${Math.round(s)}s elapsed${left ? ` · typically ~${left}s to go` : ""}`);
+      };
+      renderProgress();
+      const tick = setInterval(renderProgress, 500);
       try {
         const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         const j = await res.json().catch(() => ({}));
@@ -183,6 +202,8 @@
         status(err.message, true);
       } finally {
         clearInterval(tick); $("go").disabled = false;
+        fill.style.width = "100%"; bar.setAttribute("aria-valuenow", 100);
+        setTimeout(() => { bar.className = ""; fill.style.width = "0%"; }, 600);
       }
     });
     $("copy").addEventListener("click", async () => {

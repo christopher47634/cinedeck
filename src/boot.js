@@ -41,6 +41,24 @@
       catch { window.prompt(zh ? "复制这个链接：" : "Copy this link:", url); }
       setTimeout(() => { btn.textContent = zh ? "复制分享链接" : "Copy share link"; }, 1800);
     });
+    // Sticky playback controls for small screens (peer feedback 2026-12-16: on mobile the
+    // deck became a tall column and Play/Next sat below the fold). Always visible on
+    // narrow viewports; drives the engine's own director-bar buttons when present.
+    const controls = document.createElement("div");
+    controls.id = "cd-controls";
+    controls.innerHTML = `
+      <button type="button" data-cd="prev" aria-label="${zh ? "上一拍" : "Previous beat"}">‹ ${zh ? "上一拍" : "Prev"}</button>
+      <button type="button" data-cd="auto" aria-label="${zh ? "自动播放" : "Autoplay"}">${zh ? "自动播放" : "Autoplay"}</button>
+      <button type="button" data-cd="next" class="cd-next" aria-label="${zh ? "下一拍" : "Next beat"}">${zh ? "下一拍" : "Next"} ›</button>`;
+    document.body.appendChild(controls);
+    controls.addEventListener("click", (e) => {
+      const action = e.target.closest("button")?.dataset.cd;
+      if (!action) return;
+      e.stopPropagation();
+      const engineBtn = document.getElementById({ prev: "btn-prev", next: "btn-next", auto: "btn-auto" }[action]);
+      if (engineBtn) engineBtn.click();
+      else window.dispatchEvent(new KeyboardEvent("keydown", { key: { prev: "ArrowLeft", next: "ArrowRight", auto: "a" }[action] }));
+    });
     const hint = document.createElement("div");
     hint.id = "cd-hint";
     hint.textContent = zh ? "点击或按 → 推进 · A 自动播放 · O 总览" : "Click or press → to advance · A autoplay · O overview";
