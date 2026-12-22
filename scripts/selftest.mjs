@@ -21,6 +21,12 @@ assert.equal(hostile.deck.scenes[1].world, "city");
 assert.equal(hostile.deck.scenes.length, 2);
 console.log("hostile input repaired:", hostile.problems.join("; "));
 
+// Share links are untrusted: scene titles reach the engine's innerHTML overview, so they must be escaped.
+vm.runInNewContext(fs.readFileSync(new URL("../src/worlds.js", import.meta.url), "utf8"), sandbox);
+const [xss] = sandbox.window.CineDeckWorlds.toScenes(sanitizeDeck({ scenes: [{ world: "paper", beats: ["<img src=x onerror=alert(1)>"] }] }).deck);
+for (const l of ["zh", "en"]) assert.ok(!xss.title[l].includes("<"), `unescaped title (${l})`);
+console.log("share-link headline escaped in overview titles");
+
 assert.deepEqual(extractJson('<think>hmm</think>```json\n{"a":1}\n```'), { a: 1 });
 
 await assert.rejects(generateDeck({ topic: "x", lang: "en" }, { apiKey: "" }), (e) => e.code === "no_key");
