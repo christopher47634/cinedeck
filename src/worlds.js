@@ -559,7 +559,8 @@
   function toScenes(deck) {
     return deck.scenes.map((spec, i) => ({
       id: `s${i + 1}-${spec.world}`,
-      title: { zh: spec.beats[0].h, en: spec.beats[0].h },
+      // The engine puts titles into the overview grid with innerHTML; headlines come from the share link.
+      title: { zh: esc(spec.beats[0].h), en: esc(spec.beats[0].h) },
       enterWith: i === 0 ? "fade" : spec.enterWith,
       hud: spec.world === "paper" ? "#241d16" : "#ffffff",
       beats: spec.beats.map((b, j) => ({
